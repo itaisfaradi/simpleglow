@@ -1,0 +1,521 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>simpleglow.spectrum &mdash; simpleglow 1.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../_static/documentation_options.js?v=f2a433a1"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../index.html" class="icon icon-home">
+            simpleglow
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../api/model.html">Model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/microphysics.html">Microphysics</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/spectrum.html">Spectrum</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/inference.html">Inference</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../index.html">simpleglow</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">simpleglow.spectrum</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for simpleglow.spectrum</h1><div class="highlight"><pre>
+<span></span><span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">astropy.constants</span><span class="w"> </span><span class="kn">import</span> <span class="n">c</span><span class="p">,</span> <span class="n">m_e</span><span class="p">,</span> <span class="n">sigma_T</span><span class="p">,</span> <span class="n">e</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">astropy</span><span class="w"> </span><span class="kn">import</span> <span class="n">units</span> <span class="k">as</span> <span class="n">u</span>
+
+<span class="c1"># CGS constants (floats)</span>
+<span class="n">C</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">cgs</span><span class="o">.</span><span class="n">value</span>
+<span class="n">me</span> <span class="o">=</span> <span class="n">m_e</span><span class="o">.</span><span class="n">cgs</span><span class="o">.</span><span class="n">value</span>
+<span class="n">sigmaT</span> <span class="o">=</span> <span class="n">sigma_T</span><span class="o">.</span><span class="n">cgs</span><span class="o">.</span><span class="n">value</span>
+<span class="n">qe</span> <span class="o">=</span> <span class="n">e</span><span class="o">.</span><span class="n">esu</span><span class="o">.</span><span class="n">value</span>
+
+<div class="viewcode-block" id="bpl">
+<a class="viewcode-back" href="../../api/generated/simpleglow.spectrum.bpl.html#simpleglow.spectrum.bpl">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">bpl</span><span class="p">(</span><span class="n">nu</span><span class="p">,</span> <span class="n">fp</span><span class="p">,</span> <span class="n">nup</span><span class="p">,</span> <span class="n">beta1</span><span class="p">,</span> <span class="n">beta2</span><span class="p">,</span> <span class="n">s</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Smooth broken power law.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    nu : float or array</span>
+<span class="sd">        Frequency (hz).</span>
+<span class="sd">    fp : float</span>
+<span class="sd">        Flux normalization at the break (erg/s/hz/cm^-2).</span>
+<span class="sd">    nup : float</span>
+<span class="sd">        Break frequency (hz).</span>
+<span class="sd">    beta1, beta2 : float</span>
+<span class="sd">        Power-law indices below/above the break.</span>
+<span class="sd">    s : float</span>
+<span class="sd">        Smoothness parameter (defined in Granot and Sari 2002).</span>
+<span class="sd">        </span>
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    float or array</span>
+<span class="sd">        A two-power-law SED based on the spectral shape defined here</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">x</span> <span class="o">=</span> <span class="n">nu</span> <span class="o">/</span> <span class="n">nup</span>
+    <span class="k">return</span> <span class="n">fp</span> <span class="o">*</span> <span class="p">(</span><span class="n">x</span> <span class="o">**</span> <span class="p">(</span><span class="o">-</span><span class="n">beta1</span> <span class="o">*</span> <span class="n">s</span><span class="p">)</span> <span class="o">+</span> <span class="n">x</span> <span class="o">**</span> <span class="p">(</span><span class="o">-</span><span class="n">beta2</span> <span class="o">*</span> <span class="n">s</span><span class="p">))</span> <span class="o">**</span> <span class="p">(</span><span class="o">-</span><span class="mf">1.0</span> <span class="o">/</span> <span class="n">s</span><span class="p">)</span></div>
+
+
+
+<span class="c1">######### Calculations of SSA frequency and different spectral regimes all together ######</span>
+
+<span class="c1"># evaluating nu_a and nu_c for each spectral regime in Granot and Sari (2002)</span>
+<div class="viewcode-block" id="nu_a_calculation">
+<a class="viewcode-back" href="../../api/generated/simpleglow.spectrum.nu_a_calculation.html#simpleglow.spectrum.nu_a_calculation">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">nu_a_calculation</span><span class="p">(</span><span class="n">radius</span><span class="p">,</span> <span class="n">Gamma</span><span class="p">,</span> <span class="n">B</span><span class="p">,</span> <span class="n">N</span><span class="p">,</span> <span class="n">gamma_min</span><span class="p">,</span> <span class="n">nu_m</span><span class="p">,</span> <span class="n">gamma_c</span><span class="p">,</span> <span class="n">nu_c</span><span class="p">,</span> <span class="n">p</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">dl</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Calculating all the possible synchrotron self-absorption frequencies</span>
+<span class="sd">    (spectra 1-5 in Granot and Sari 2002) </span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    radius : float</span>
+<span class="sd">        Radius of the shock in cm</span>
+<span class="sd">    Gamma : float</span>
+<span class="sd">        Bulk&#39;s Lorentz factor</span>
+<span class="sd">    B : float</span>
+<span class="sd">        Magnetic field strength in Gauss</span>
+<span class="sd">    N : float</span>
+<span class="sd">        Number of emitting electrons</span>
+<span class="sd">    gamma_min : float</span>
+<span class="sd">        Minimum Lorentz factor of the electrons</span>
+<span class="sd">    nu_min : float</span>
+<span class="sd">        Minimum frequency corresponding to the minimum Lorentz factor of the electrons in Hertz</span>
+<span class="sd">    gamma_c : float</span>
+<span class="sd">        Cooling Lorentz factor of the electrons</span>
+<span class="sd">    nu_c : float</span>
+<span class="sd">        Cooling frequency corresponding to the cooling Lorentz factor of the electrons in Hertz</span>
+<span class="sd">    p : float</span>
+<span class="sd">        Power-law index of the electrons</span>
+<span class="sd">    z : float</span>
+<span class="sd">        Redshift to the source</span>
+<span class="sd">    dl : float</span>
+<span class="sd">        Luminosity distance to the source in cm</span>
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    array</span>
+<span class="sd">        Array of all the possible SSA frequencies</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">f_nu_max</span> <span class="o">=</span> <span class="p">(</span><span class="n">me</span><span class="o">*</span><span class="p">(</span><span class="n">C</span><span class="o">**</span><span class="mf">2.</span><span class="p">)</span><span class="o">*</span><span class="n">sigmaT</span><span class="o">/</span><span class="p">(</span><span class="mf">3.</span><span class="o">*</span><span class="n">qe</span><span class="p">))</span><span class="o">*</span><span class="p">(</span><span class="n">Gamma</span><span class="o">*</span><span class="n">B</span><span class="o">*</span><span class="n">N</span><span class="p">)</span><span class="o">/</span><span class="p">(</span><span class="mf">4.</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">*</span><span class="p">(</span><span class="n">dl</span><span class="o">**</span><span class="mf">2.</span><span class="p">))</span>
+    <span class="c1"># f_nu_max = (np.sqrt(3.)*(qe**3.)*B*N*(Gamma**3.)*(1.+z))/(np.pi*(dl**2.)*me*(c**2.))</span>
+    <span class="n">A</span> <span class="o">=</span> <span class="p">((</span><span class="n">C</span><span class="o">**</span><span class="mf">2.</span><span class="p">)</span><span class="o">*</span><span class="n">sigmaT</span><span class="p">)</span><span class="o">/</span><span class="p">(</span><span class="mf">6.</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">*</span><span class="n">qe</span><span class="p">)</span>
+    <span class="n">B0</span> <span class="o">=</span> <span class="p">(</span><span class="n">qe</span><span class="o">/</span><span class="p">(</span><span class="mf">2.</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">*</span><span class="n">me</span><span class="o">*</span><span class="n">C</span><span class="p">))</span><span class="o">**</span><span class="p">(</span><span class="mf">1.</span><span class="o">/</span><span class="mf">2.</span><span class="p">)</span>
+    <span class="n">A1</span> <span class="o">=</span> <span class="p">(</span><span class="n">Gamma</span><span class="o">**</span><span class="mf">2.</span><span class="p">)</span><span class="o">*</span><span class="p">(</span><span class="n">radius</span><span class="o">**</span><span class="p">(</span><span class="o">-</span><span class="mf">2.</span><span class="p">))</span><span class="o">*</span><span class="n">B</span><span class="o">*</span><span class="n">N</span>
+    <span class="n">B1</span> <span class="o">=</span> <span class="n">A1</span><span class="o">*</span><span class="p">(</span><span class="n">Gamma</span><span class="o">**</span><span class="p">(</span><span class="mf">1.</span><span class="o">/</span><span class="mf">2.</span><span class="p">))</span><span class="o">*</span><span class="p">(</span><span class="n">B</span><span class="o">**</span><span class="p">(</span><span class="mf">1.</span><span class="o">/</span><span class="mf">2.</span><span class="p">))</span>
+    <span class="c1">#spectrum 1</span>
+    <span class="n">nu_a1</span> <span class="o">=</span> <span class="p">(</span><span class="n">A</span><span class="o">*</span><span class="n">A1</span><span class="o">*</span><span class="p">(</span><span class="n">gamma_min</span><span class="o">**</span><span class="p">(</span><span class="o">-</span><span class="mf">1.</span><span class="p">))</span><span class="o">*</span><span class="p">(</span><span class="n">nu_m</span><span class="o">**</span><span class="p">(</span><span class="o">-</span><span class="mf">1.</span><span class="o">/</span><span class="mf">3.</span><span class="p">))</span><span class="o">/</span><span class="p">((</span><span class="mf">1.</span><span class="o">+</span><span class="n">z</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mf">3.</span><span class="p">)))</span><span class="o">**</span><span class="p">(</span><span class="mf">3.</span><span class="o">/</span><span class="mf">5.</span><span class="p">)</span>
+    <span class="n">nu_ac1</span> <span class="o">=</span> <span class="mf">0.</span>
+    <span class="c1">#spectrum 2</span>
+    <span class="n">nu_a2</span> <span class="o">=</span> <span class="p">(</span><span class="n">A</span><span class="o">*</span><span class="n">B0</span><span class="o">*</span><span class="n">B1</span><span class="o">*</span><span class="p">(</span><span class="n">nu_m</span><span class="o">**</span><span class="p">((</span><span class="n">p</span><span class="o">-</span><span class="mf">1.</span><span class="p">)</span><span class="o">/</span><span class="mf">2.</span><span class="p">))</span><span class="o">/</span><span class="p">((</span><span class="mf">1.</span><span class="o">+</span><span class="n">z</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mf">3.</span><span class="p">)))</span><span class="o">**</span><span class="p">(</span><span class="mf">2.</span><span class="o">/</span><span class="p">(</span><span class="n">p</span><span class="o">+</span><span class="mf">4.</span><span class="p">))</span>
+    <span class="n">nu_ac2</span> <span class="o">=</span> <span class="mf">0.</span>
+    <span class="c1">#spectrum 3</span>
+    <span class="n">nu_a3</span> <span class="o">=</span> <span class="p">(</span><span class="n">A</span><span class="o">*</span><span class="n">B0</span><span class="o">*</span><span class="n">B1</span><span class="o">*</span><span class="p">(</span><span class="n">nu_m</span><span class="o">**</span><span class="p">((</span><span class="n">p</span><span class="o">-</span><span class="mf">1.</span><span class="p">)</span><span class="o">/</span><span class="mf">2.</span><span class="p">))</span><span class="o">*</span><span class="p">(</span><span class="n">nu_c</span><span class="o">**</span><span class="p">(</span><span class="mf">1.</span><span class="o">/</span><span class="mf">2.</span><span class="p">))</span><span class="o">/</span><span class="p">((</span><span class="mf">1.</span><span class="o">+</span><span class="n">z</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mf">3.</span><span class="p">)))</span><span class="o">**</span><span class="p">(</span><span class="mf">2.</span><span class="o">/</span><span class="p">(</span><span class="n">p</span><span class="o">+</span><span class="mf">5.</span><span class="p">))</span>
+    <span class="n">nu_ac3</span> <span class="o">=</span> <span class="mf">0.</span>
+    <span class="c1">#spectrum 4</span>
+    <span class="n">nu_a4</span> <span class="o">=</span> <span class="p">(</span><span class="n">A</span><span class="o">*</span><span class="n">B0</span><span class="o">*</span><span class="n">B1</span><span class="o">*</span><span class="p">(</span><span class="n">nu_c</span><span class="o">**</span><span class="p">(</span><span class="mf">1.</span><span class="o">/</span><span class="mf">2.</span><span class="p">))</span><span class="o">/</span><span class="p">((</span><span class="mf">1.</span><span class="o">+</span><span class="n">z</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mf">3.</span><span class="p">)))</span><span class="o">**</span><span class="p">(</span><span class="mf">1.</span><span class="o">/</span><span class="mf">3.</span><span class="p">)</span>
+    <span class="n">nu_ac4</span> <span class="o">=</span> <span class="p">(</span><span class="n">A</span><span class="o">*</span><span class="n">A1</span><span class="o">*</span><span class="p">(</span><span class="n">gamma_min</span><span class="o">**</span><span class="p">(</span><span class="o">-</span><span class="mf">1.</span><span class="p">))</span><span class="o">*</span><span class="p">(</span><span class="n">nu_c</span><span class="o">**</span><span class="p">(</span><span class="mf">1.</span><span class="o">/</span><span class="mf">2.</span><span class="p">))</span><span class="o">*</span><span class="p">(</span><span class="n">nu_m</span><span class="o">**</span><span class="p">(</span><span class="o">-</span><span class="mf">5.</span><span class="o">/</span><span class="mf">6.</span><span class="p">))</span><span class="o">/</span><span class="p">((</span><span class="mf">1.</span><span class="o">+</span><span class="n">z</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mf">3.</span><span class="p">)))</span><span class="o">**</span><span class="p">(</span><span class="mf">3.</span><span class="o">/</span><span class="mf">5.</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">nu_a4</span> <span class="o">&lt;</span> <span class="n">nu_ac4</span><span class="p">:</span>
+        <span class="n">nu_a4</span> <span class="o">=</span> <span class="n">nu_ac4</span>
+        <span class="n">nu_ac4</span> <span class="o">=</span> <span class="mf">0.</span>
+    <span class="c1">#spectrum 5</span>
+    <span class="n">nu_a5</span> <span class="o">=</span> <span class="p">(</span><span class="n">A</span><span class="o">*</span><span class="n">A1</span><span class="o">*</span><span class="p">(</span><span class="n">gamma_c</span><span class="o">**</span><span class="p">(</span><span class="o">-</span><span class="mf">1.</span><span class="p">))</span><span class="o">*</span><span class="p">(</span><span class="n">nu_c</span><span class="o">**</span><span class="p">(</span><span class="o">-</span><span class="mf">1.</span><span class="o">/</span><span class="mf">3.</span><span class="p">))</span><span class="o">/</span><span class="p">((</span><span class="mf">1.</span><span class="o">+</span><span class="n">z</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mf">3.</span><span class="p">)))</span><span class="o">**</span><span class="p">(</span><span class="mf">3.</span><span class="o">/</span><span class="mf">5.</span><span class="p">)</span>
+    <span class="n">nu_ac5</span> <span class="o">=</span> <span class="p">(</span><span class="n">A</span><span class="o">*</span><span class="n">A1</span><span class="o">*</span><span class="p">(</span><span class="n">gamma_min</span><span class="o">**</span><span class="p">(</span><span class="o">-</span><span class="mf">1.</span><span class="p">))</span><span class="o">*</span><span class="p">(</span><span class="n">nu_c</span><span class="o">**</span><span class="p">(</span><span class="mf">1.</span><span class="o">/</span><span class="mf">2.</span><span class="p">))</span><span class="o">*</span><span class="p">(</span><span class="n">nu_m</span><span class="o">**</span><span class="p">(</span><span class="o">-</span><span class="mf">5.</span><span class="o">/</span><span class="mf">6.</span><span class="p">))</span><span class="o">/</span><span class="p">((</span><span class="mf">1.</span><span class="o">+</span><span class="n">z</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mf">3.</span><span class="p">)))</span><span class="o">**</span><span class="p">(</span><span class="mf">3.</span><span class="o">/</span><span class="mf">5.</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">nu_a5</span> <span class="o">&lt;</span> <span class="n">nu_ac5</span><span class="p">:</span>
+        <span class="n">nu_a5</span> <span class="o">=</span> <span class="n">nu_ac5</span>
+        <span class="n">nu_ac5</span> <span class="o">=</span> <span class="mf">0.</span>
+    <span class="k">return</span> <span class="n">nu_a1</span><span class="p">,</span> <span class="n">nu_a2</span><span class="p">,</span> <span class="n">nu_a3</span><span class="p">,</span> <span class="n">nu_a4</span><span class="p">,</span> <span class="n">nu_a5</span><span class="p">,</span> <span class="n">nu_ac1</span><span class="p">,</span> <span class="n">nu_ac2</span><span class="p">,</span> <span class="n">nu_ac3</span><span class="p">,</span> <span class="n">nu_ac4</span><span class="p">,</span> <span class="n">nu_ac5</span></div>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">calc_spectrum_1</span><span class="p">(</span><span class="n">frequency</span><span class="p">,</span> <span class="n">f_nu_max</span><span class="p">,</span> <span class="n">nu_m</span><span class="p">,</span> <span class="n">nu_c</span><span class="p">,</span> <span class="n">nu_a</span><span class="p">,</span> <span class="n">nu_ac</span><span class="p">,</span> <span class="n">p</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Evaluating spectrun #1 from Granot and Sari (2002)</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    frequency : float or array</span>
+<span class="sd">        Frequency of observation transformed to an on-axis observer</span>
+<span class="sd">    f_nu_max : float</span>
+<span class="sd">        Flux density at the maximum</span>
+<span class="sd">    nu_m : float</span>
+<span class="sd">        Minimum frequency corresponding to the minimum Lorentz factor of the electrons in Hertz</span>
+<span class="sd">    nu_c : float</span>
+<span class="sd">        Cooling frequency corresponding to the cooling Lorentz factor of the electrons in Hertz</span>
+<span class="sd">    nu_a : float</span>
+<span class="sd">        SSA frequency</span>
+<span class="sd">    nu_ac : float</span>
+<span class="sd">        nu_ac frequency (defined in Granot and Sari 2002)</span>
+<span class="sd">    p : float</span>
+<span class="sd">        Power-law index of the electrons</span>
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    flux : float or array</span>
+<span class="sd">        Flux density in erg/s/Hz/cm^2 (un-smoothed)</span>
+<span class="sd">    flux_smooth : float or array</span>
+<span class="sd">        Flux density in erg/s/Hz/cm^2 (smoothed)</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">s</span> <span class="o">=</span> <span class="mf">1.76</span> <span class="o">-</span> <span class="mf">0.38</span><span class="o">*</span><span class="n">p</span>
+    <span class="n">fp</span> <span class="o">=</span> <span class="n">f_nu_max</span>
+    
+    <span class="n">mask1</span> <span class="o">=</span> <span class="n">frequency</span> <span class="o">&lt;=</span> <span class="n">nu_a</span> <span class="c1"># nu &lt;= nu_a</span>
+    <span class="n">mask2</span> <span class="o">=</span> <span class="p">(</span><span class="n">frequency</span> <span class="o">&gt;</span> <span class="n">nu_a</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">frequency</span> <span class="o">&lt;=</span> <span class="n">nu_m</span><span class="p">)</span> <span class="c1"># nu_a &lt; nu &lt;= nu_m</span>
+    <span class="n">mask3</span> <span class="o">=</span> <span class="p">(</span><span class="n">frequency</span> <span class="o">&gt;</span> <span class="n">nu_a</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">frequency</span> <span class="o">&gt;</span> <span class="n">nu_m</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">frequency</span> <span class="o">&lt;=</span> <span class="n">nu_c</span><span class="p">)</span> <span class="c1"># nu_a &lt; nu_m &lt; nu &lt;= nu_c</span>
+    <span class="n">mask4</span> <span class="o">=</span> <span class="p">(</span><span class="n">frequency</span> <span class="o">&gt;</span> <span class="n">nu_a</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">frequency</span> <span class="o">&gt;</span> <span class="n">nu_m</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">frequency</span> <span class="o">&gt;</span> <span class="n">nu_c</span><span class="p">)</span> <span class="c1"># nu_a &lt; nu_m &lt; nu_c &lt; nu</span>
+    
+    <span class="n">freq</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_1d</span><span class="p">(</span><span class="n">frequency</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">flux</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty_like</span><span class="p">(</span><span class="n">freq</span><span class="p">)</span>
+    <span class="n">flux_smooth</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty_like</span><span class="p">(</span><span class="n">freq</span><span class="p">)</span>
+
+    <span class="n">flux</span><span class="p">[</span><span class="n">mask1</span><span class="p">]</span> <span class="o">=</span> <span class="n">fp</span><span class="o">*</span><span class="p">((</span><span class="n">nu_a</span><span class="o">/</span><span class="n">nu_m</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mf">1.</span><span class="o">/</span><span class="mf">3.</span><span class="p">))</span><span class="o">*</span><span class="p">((</span><span class="n">freq</span><span class="p">[</span><span class="n">mask1</span><span class="p">]</span><span class="o">/</span><span class="n">nu_a</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mf">2.</span><span class="p">))</span>
+    <span class="n">flux_smooth</span><span class="p">[</span><span class="n">mask1</span><span class="p">]</span> <span class="o">=</span> <span class="n">bpl</span><span class="p">(</span><span class="n">nu</span><span class="o">=</span><span class="n">nu_a</span><span class="p">,</span><span class="n">fp</span><span class="o">=</span><span class="n">fp</span><span class="p">,</span><span class="n">nup</span><span class="o">=</span><span class="n">nu_m</span><span class="p">,</span><span class="n">beta1</span><span class="o">=</span><span class="mf">1.</span><span class="o">/</span><span class="mf">3.</span><span class="p">,</span><span class="n">beta2</span><span class="o">=-</span><span class="p">(</span><span class="n">p</span><span class="o">-</span><span class="mf">1.</span><span class="p">)</span><span class="o">/</span><span class="mf">2.</span><span class="p">,</span><span class="n">s</span><span class="o">=</span><span class="n">s</span><span class="p">)</span><span class="o">*</span><span class="p">((</span><span class="n">freq</span><span class="p">[</span><span class="n">mask1</span><span class="p">]</span><span class="o">/</span><span class="n">nu_a</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mf">2.</span><span class="p">))</span>
+    
+    <span class="n">flux</span><span class="p">[</span><span class="n">mask2</span><span class="p">]</span> <span class="o">=</span> <span class="n">fp</span><span class="o">*</span><span class="p">((</span><span class="n">freq</span><span class="p">[</span><span class="n">mask2</span><span class="p">]</span><span class="o">/</span><span class="n">nu_m</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mf">1.</span><span class="o">/</span><span class="mf">3.</span><span class="p">))</span>
+    <span class="n">flux_smooth</span><span class="p">[</span><span class="n">mask2</span><span class="p">]</span> <span class="o">=</span> <span class="n">bpl</span><span class="p">(</span><span class="n">nu</span><span class="o">=</span><span class="n">freq</span><span class="p">[</span><span class="n">mask2</span><span class="p">],</span><span class="n">fp</span><span class="o">=</span><span class="n">fp</span><span class="p">,</span><span class="n">nup</span><span class="o">=</span><span class="n">nu_m</span><span class="p">,</span><span class="n">beta1</span><span class="o">=</span><span class="mf">1.</span><span class="o">/</span><span class="mf">3.</span><span class="p">,</span><span class="n">beta2</span><span class="o">=-</span><span class="p">(</span><span class="n">p</span><span class="o">-</span><span class="mf">1.</span><span class="p">)</span><span class="o">/</span><span class="mf">2.</span><span class="p">,</span><span class="n">s</span><span class="o">=</span><span class="n">s</span><span class="p">)</span>
+    
+    <span class="n">flux</span><span class="p">[</span><span class="n">mask3</span><span class="p">]</span> <span class="o">=</span> <span class="n">fp</span><span class="o">*</span><span class="p">((</span><span class="n">freq</span><span class="p">[</span><span class="n">mask3</span><span class="p">]</span><span class="o">/</span><span class="n">nu_m</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="o">-</span><span class="p">(</span><span class="n">p</span><span class="o">-</span><span class="mf">1.</span><span class="p">)</span><span class="o">/</span><span class="mf">2.</span><span class="p">))</span>
+    <span class="n">flux_smooth</span><span class="p">[</span><span class="n">mask3</span><span class="p">]</span> <span class="o">=</span> <span class="n">bpl</span><span class="p">(</span><span class="n">nu</span><span class="o">=</span><span class="n">freq</span><span class="p">[</span><span class="n">mask3</span><span class="p">],</span><span class="n">fp</span><span class="o">=</span><span class="n">fp</span><span class="p">,</span><span class="n">nup</span><span class="o">=</span><span class="n">nu_m</span><span class="p">,</span><span class="n">beta1</span><span class="o">=</span><span class="mf">1.</span><span class="o">/</span><span class="mf">3.</span><span class="p">,</span><span class="n">beta2</span><span class="o">=-</span><span class="p">(</span><span class="n">p</span><span class="o">-</span><span class="mf">1.</span><span class="p">)</span><span class="o">/</span><span class="mf">2.</span><span class="p">,</span><span class="n">s</span><span class="o">=</span><span class="n">s</span><span class="p">)</span>
+    
+    <span class="n">flux</span><span class="p">[</span><span class="n">mask4</span><span class="p">]</span> <span class="o">=</span> <span class="n">fp</span><span class="o">*</span><span class="p">((</span><span class="n">nu_c</span><span class="o">/</span><span class="n">nu_m</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="o">-</span><span class="p">(</span><span class="n">p</span><span class="o">-</span><span class="mf">1.</span><span class="p">)</span><span class="o">/</span><span class="mf">2.</span><span class="p">))</span><span class="o">*</span><span class="p">((</span><span class="n">freq</span><span class="p">[</span><span class="n">mask4</span><span class="p">]</span><span class="o">/</span><span class="n">nu_c</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="o">-</span><span class="n">p</span><span class="o">/</span><span class="mf">2.</span><span class="p">))</span>
+    <span class="n">flux_smooth</span><span class="p">[</span><span class="n">mask4</span><span class="p">]</span> <span class="o">=</span> <span class="n">bpl</span><span class="p">(</span><span class="n">nu</span><span class="o">=</span><span class="n">nu_c</span><span class="p">,</span><span class="n">fp</span><span class="o">=</span><span class="n">fp</span><span class="p">,</span><span class="n">nup</span><span class="o">=</span><span class="n">nu_m</span><span class="p">,</span><span class="n">beta1</span><span class="o">=</span><span class="mf">1.</span><span class="o">/</span><span class="mf">3.</span><span class="p">,</span><span class="n">beta2</span><span class="o">=-</span><span class="p">(</span><span class="n">p</span><span class="o">-</span><span class="mf">1.</span><span class="p">)</span><span class="o">/</span><span class="mf">2.</span><span class="p">,</span><span class="n">s</span><span class="o">=</span><span class="n">s</span><span class="p">)</span><span class="o">*</span><span class="p">((</span><span class="n">freq</span><span class="p">[</span><span class="n">mask4</span><span class="p">]</span><span class="o">/</span><span class="n">nu_c</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="o">-</span><span class="n">p</span><span class="o">/</span><span class="mf">2.</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">flux</span><span class="p">,</span> <span class="n">flux_smooth</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">calc_spectrum_2</span><span class="p">(</span><span class="n">frequency</span><span class="p">,</span> <span class="n">f_nu_max</span><span class="p">,</span> <span class="n">nu_m</span><span class="p">,</span> <span class="n">nu_c</span><span class="p">,</span> <span class="n">nu_a</span><span class="p">,</span> <span class="n">nu_ac</span><span class="p">,</span> <span class="n">p</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Evaluating spectrun #2 from Granot and Sari (2002)</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    frequency : float or array</span>
+<span class="sd">        Frequency of observation transformed to an on-axis observer</span>
+<span class="sd">    f_nu_max : float</span>
+<span class="sd">        Flux density at the maximum</span>
+<span class="sd">    nu_m : float</span>
+<span class="sd">        Minimum frequency corresponding to the minimum Lorentz factor of the electrons in Hertz</span>
+<span class="sd">    nu_c : float</span>
+<span class="sd">        Cooling frequency corresponding to the cooling Lorentz factor of the electrons in Hertz</span>
+<span class="sd">    nu_a : float</span>
+<span class="sd">        SSA frequency</span>
+<span class="sd">    nu_ac : float</span>
+<span class="sd">        nu_ac frequency (defined in Granot and Sari 2002)</span>
+<span class="sd">    p : float</span>
+<span class="sd">        Power-law index of the electrons</span>
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    flux : float or array</span>
+<span class="sd">        Flux density in erg/s/Hz/cm^2 (un-smoothed)</span>
+<span class="sd">    flux_smooth : float or array</span>
+<span class="sd">        Flux density in erg/s/Hz/cm^2 (smoothed)</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">s</span> <span class="o">=</span> <span class="mf">1.25</span> <span class="o">-</span> <span class="mf">0.18</span><span class="o">*</span><span class="n">p</span>
+    <span class="n">fp</span> <span class="o">=</span> <span class="n">f_nu_max</span><span class="o">*</span><span class="p">((</span><span class="n">nu_a</span><span class="o">/</span><span class="n">nu_m</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="o">-</span><span class="p">(</span><span class="n">p</span><span class="o">-</span><span class="mf">1.</span><span class="p">)</span><span class="o">/</span><span class="mf">2.</span><span class="p">))</span>
+    
+    <span class="n">freq</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_1d</span><span class="p">(</span><span class="n">frequency</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">flux</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty_like</span><span class="p">(</span><span class="n">freq</span><span class="p">)</span>
+    <span class="n">flux_smooth</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty_like</span><span class="p">(</span><span class="n">freq</span><span class="p">)</span>
+    
+    <span class="n">mask1</span> <span class="o">=</span> <span class="n">freq</span> <span class="o">&lt;=</span> <span class="n">nu_m</span> <span class="c1"># nu &lt;= nu_m</span>
+    <span class="n">mask2</span> <span class="o">=</span> <span class="p">(</span><span class="n">freq</span> <span class="o">&gt;</span> <span class="n">nu_m</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">freq</span> <span class="o">&lt;=</span> <span class="n">nu_a</span><span class="p">)</span> <span class="c1"># nu_m &lt; nu &lt;= nu_a</span>
+    <span class="n">mask3</span> <span class="o">=</span> <span class="p">(</span><span class="n">freq</span> <span class="o">&gt;</span> <span class="n">nu_m</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">freq</span> <span class="o">&gt;</span> <span class="n">nu_a</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">freq</span> <span class="o">&lt;=</span> <span class="n">nu_c</span><span class="p">)</span> <span class="c1"># nu_m &lt; nu_a &lt; nu &lt;= nu_c</span>
+    <span class="n">mask4</span> <span class="o">=</span> <span class="p">(</span><span class="n">freq</span> <span class="o">&gt;</span> <span class="n">nu_m</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">freq</span> <span class="o">&gt;</span> <span class="n">nu_a</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">freq</span> <span class="o">&gt;</span> <span class="n">nu_c</span><span class="p">)</span> <span class="c1"># nu_a &lt; nu_m &lt; nu_c &lt; nu</span>
+    
+    <span class="n">flux</span><span class="p">[</span><span class="n">mask1</span><span class="p">]</span> <span class="o">=</span> <span class="n">fp</span><span class="o">*</span><span class="p">((</span><span class="n">nu_m</span><span class="o">/</span><span class="n">nu_a</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mf">5.</span><span class="o">/</span><span class="mf">2.</span><span class="p">))</span><span class="o">*</span><span class="p">((</span><span class="n">freq</span><span class="p">[</span><span class="n">mask1</span><span class="p">]</span><span class="o">/</span><span class="n">nu_m</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mf">2.</span><span class="p">))</span>
+    <span class="n">flux_smooth</span><span class="p">[</span><span class="n">mask1</span><span class="p">]</span> <span class="o">=</span> <span class="n">bpl</span><span class="p">(</span><span class="n">nu</span><span class="o">=</span><span class="n">nu_m</span><span class="p">,</span><span class="n">fp</span><span class="o">=</span><span class="n">fp</span><span class="p">,</span><span class="n">nup</span><span class="o">=</span><span class="n">nu_a</span><span class="p">,</span><span class="n">beta1</span><span class="o">=</span><span class="mf">5.</span><span class="o">/</span><span class="mf">2.</span><span class="p">,</span><span class="n">beta2</span><span class="o">=-</span><span class="p">(</span><span class="n">p</span><span class="o">-</span><span class="mf">1.</span><span class="p">)</span><span class="o">/</span><span class="mf">2.</span><span class="p">,</span><span class="n">s</span><span class="o">=</span><span class="n">s</span><span class="p">)</span><span class="o">*</span><span class="p">((</span><span class="n">freq</span><span class="p">[</span><span class="n">mask1</span><span class="p">]</span><span class="o">/</span><span class="n">nu_m</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mf">2.</span><span class="p">))</span>
+    
+    <span class="n">flux</span><span class="p">[</span><span class="n">mask2</span><span class="p">]</span> <span class="o">=</span> <span class="n">fp</span><span class="o">*</span><span class="p">((</span><span class="n">freq</span><span class="p">[</span><span class="n">mask2</span><span class="p">]</span><span class="o">/</span><span class="n">nu_a</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mf">5.</span><span class="o">/</span><span class="mf">2.</span><span class="p">))</span>
+    <span class="n">flux_smooth</span><span class="p">[</span><span class="n">mask2</span><span class="p">]</span> <span class="o">=</span> <span class="n">bpl</span><span class="p">(</span><span class="n">nu</span><span class="o">=</span><span class="n">freq</span><span class="p">[</span><span class="n">mask2</span><span class="p">],</span><span class="n">fp</span><span class="o">=</span><span class="n">fp</span><span class="p">,</span><span class="n">nup</span><span class="o">=</span><span class="n">nu_a</span><span class="p">,</span><span class="n">beta1</span><span class="o">=</span><span class="mf">5.</span><span class="o">/</span><span class="mf">2.</span><span class="p">,</span><span class="n">beta2</span><span class="o">=-</span><span class="p">(</span><span class="n">p</span><span class="o">-</span><span class="mf">1.</span><span class="p">)</span><span class="o">/</span><span class="mf">2.</span><span class="p">,</span><span class="n">s</span><span class="o">=</span><span class="n">s</span><span class="p">)</span>
+    
+    <span class="n">flux</span><span class="p">[</span><span class="n">mask3</span><span class="p">]</span> <span class="o">=</span> <span class="n">fp</span><span class="o">*</span><span class="p">((</span><span class="n">freq</span><span class="p">[</span><span class="n">mask3</span><span class="p">]</span><span class="o">/</span><span class="n">nu_a</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="o">-</span><span class="p">(</span><span class="n">p</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="o">/</span><span class="mf">2.</span><span class="p">))</span>
+    <span class="n">flux_smooth</span><span class="p">[</span><span class="n">mask3</span><span class="p">]</span> <span class="o">=</span> <span class="n">bpl</span><span class="p">(</span><span class="n">nu</span><span class="o">=</span><span class="n">freq</span><span class="p">[</span><span class="n">mask3</span><span class="p">],</span><span class="n">fp</span><span class="o">=</span><span class="n">fp</span><span class="p">,</span><span class="n">nup</span><span class="o">=</span><span class="n">nu_a</span><span class="p">,</span><span class="n">beta1</span><span class="o">=</span><span class="mf">5.</span><span class="o">/</span><span class="mf">2.</span><span class="p">,</span><span class="n">beta2</span><span class="o">=-</span><span class="p">(</span><span class="n">p</span><span class="o">-</span><span class="mf">1.</span><span class="p">)</span><span class="o">/</span><span class="mf">2.</span><span class="p">,</span><span class="n">s</span><span class="o">=</span><span class="n">s</span><span class="p">)</span>
+    
+    <span class="n">flux</span><span class="p">[</span><span class="n">mask4</span><span class="p">]</span> <span class="o">=</span> <span class="n">fp</span><span class="o">*</span><span class="p">((</span><span class="n">nu_c</span><span class="o">/</span><span class="n">nu_a</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="o">-</span><span class="p">(</span><span class="n">p</span><span class="o">-</span><span class="mf">1.</span><span class="p">)</span><span class="o">/</span><span class="mf">2.</span><span class="p">))</span><span class="o">*</span><span class="p">((</span><span class="n">freq</span><span class="p">[</span><span class="n">mask4</span><span class="p">]</span><span class="o">/</span><span class="n">nu_c</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="o">-</span><span class="n">p</span><span class="o">/</span><span class="mf">2.</span><span class="p">))</span>
+    <span class="n">flux_smooth</span><span class="p">[</span><span class="n">mask4</span><span class="p">]</span> <span class="o">=</span> <span class="n">bpl</span><span class="p">(</span><span class="n">nu</span><span class="o">=</span><span class="n">nu_c</span><span class="p">,</span><span class="n">fp</span><span class="o">=</span><span class="n">fp</span><span class="p">,</span><span class="n">nup</span><span class="o">=</span><span class="n">nu_a</span><span class="p">,</span><span class="n">beta1</span><span class="o">=</span><span class="mf">5.</span><span class="o">/</span><span class="mf">2.</span><span class="p">,</span><span class="n">beta2</span><span class="o">=-</span><span class="p">(</span><span class="n">p</span><span class="o">-</span><span class="mf">1.</span><span class="p">)</span><span class="o">/</span><span class="mf">2.</span><span class="p">,</span><span class="n">s</span><span class="o">=</span><span class="n">s</span><span class="p">)</span><span class="o">*</span><span class="p">((</span><span class="n">freq</span><span class="p">[</span><span class="n">mask4</span><span class="p">]</span><span class="o">/</span><span class="n">nu_c</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="o">-</span><span class="n">p</span><span class="o">/</span><span class="mf">2.</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">flux</span><span class="p">,</span> <span class="n">flux_smooth</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">calc_spectrum_3</span><span class="p">(</span><span class="n">frequency</span><span class="p">,</span> <span class="n">f_nu_max</span><span class="p">,</span> <span class="n">nu_m</span><span class="p">,</span> <span class="n">nu_c</span><span class="p">,</span> <span class="n">nu_a</span><span class="p">,</span> <span class="n">nu_ac</span><span class="p">,</span> <span class="n">p</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Evaluating spectrun #3 from Granot and Sari (2002)</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    frequency : float or array</span>
+<span class="sd">        Frequency of observation transformed to an on-axis observer</span>
+<span class="sd">    f_nu_max : float</span>
+<span class="sd">        Flux density at the maximum</span>
+<span class="sd">    nu_m : float</span>
+<span class="sd">        Minimum frequency corresponding to the minimum Lorentz factor of the electrons in Hertz</span>
+<span class="sd">    nu_c : float</span>
+<span class="sd">        Cooling frequency corresponding to the cooling Lorentz factor of the electrons in Hertz</span>
+<span class="sd">    nu_a : float</span>
+<span class="sd">        SSA frequency</span>
+<span class="sd">    nu_ac : float</span>
+<span class="sd">        nu_ac frequency (defined in Granot and Sari 2002)</span>
+<span class="sd">    p : float</span>
+<span class="sd">        Power-law index of the electrons</span>
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    flux : float or array</span>
+<span class="sd">        Flux density in erg/s/Hz/cm^2 (un-smoothed)</span>
+<span class="sd">    flux_smooth : float or array</span>
+<span class="sd">        Flux density in erg/s/Hz/cm^2 (smoothed)</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">s</span> <span class="o">=</span> <span class="mf">1.04</span> <span class="o">-</span> <span class="mf">0.16</span><span class="o">*</span><span class="n">p</span>
+    <span class="n">fp</span> <span class="o">=</span> <span class="n">f_nu_max</span><span class="o">*</span><span class="p">((</span><span class="n">nu_c</span><span class="o">/</span><span class="n">nu_m</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="o">-</span><span class="p">(</span><span class="n">p</span><span class="o">-</span><span class="mf">1.</span><span class="p">)</span><span class="o">/</span><span class="mf">2.</span><span class="p">))</span><span class="o">*</span><span class="p">((</span><span class="n">nu_a</span><span class="o">/</span><span class="n">nu_c</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="o">-</span><span class="n">p</span><span class="o">/</span><span class="mf">2.</span><span class="p">))</span>
+    
+    <span class="n">freq</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_1d</span><span class="p">(</span><span class="n">frequency</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">flux</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty_like</span><span class="p">(</span><span class="n">freq</span><span class="p">)</span>
+    <span class="n">flux_smooth</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty_like</span><span class="p">(</span><span class="n">freq</span><span class="p">)</span>
+
+    <span class="n">mask1</span> <span class="o">=</span> <span class="n">freq</span> <span class="o">&lt;=</span> <span class="n">nu_m</span> <span class="c1"># nu &lt;= nu_m</span>
+    <span class="n">mask2</span> <span class="o">=</span> <span class="p">(</span><span class="n">freq</span> <span class="o">&gt;</span> <span class="n">nu_m</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">freq</span> <span class="o">&lt;=</span> <span class="n">nu_a</span><span class="p">)</span> <span class="c1"># nu_m &lt; nu &lt;= nu_a</span>
+    <span class="n">mask3</span> <span class="o">=</span> <span class="p">(</span><span class="n">freq</span> <span class="o">&gt;</span> <span class="n">nu_m</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">freq</span> <span class="o">&gt;</span> <span class="n">nu_a</span><span class="p">)</span> <span class="c1"># nu_m &lt; nu_a &lt; nu</span>
+    
+    <span class="n">flux</span><span class="p">[</span><span class="n">mask1</span><span class="p">]</span> <span class="o">=</span> <span class="n">fp</span><span class="o">*</span><span class="p">((</span><span class="n">nu_m</span><span class="o">/</span><span class="n">nu_a</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mf">5.</span><span class="o">/</span><span class="mf">2.</span><span class="p">))</span><span class="o">*</span><span class="p">((</span><span class="n">freq</span><span class="p">[</span><span class="n">mask1</span><span class="p">]</span><span class="o">/</span><span class="n">nu_m</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mf">2.</span><span class="p">))</span>
+    <span class="n">flux_smooth</span><span class="p">[</span><span class="n">mask1</span><span class="p">]</span> <span class="o">=</span> <span class="n">bpl</span><span class="p">(</span><span class="n">nu</span><span class="o">=</span><span class="n">nu_m</span><span class="p">,</span><span class="n">fp</span><span class="o">=</span><span class="n">fp</span><span class="p">,</span><span class="n">nup</span><span class="o">=</span><span class="n">nu_a</span><span class="p">,</span><span class="n">beta1</span><span class="o">=</span><span class="mf">5.</span><span class="o">/</span><span class="mf">2.</span><span class="p">,</span><span class="n">beta2</span><span class="o">=-</span><span class="p">(</span><span class="n">p</span><span class="o">-</span><span class="mf">1.</span><span class="p">)</span><span class="o">/</span><span class="mf">2.</span><span class="p">,</span><span class="n">s</span><span class="o">=</span><span class="n">s</span><span class="p">)</span><span class="o">*</span><span class="p">((</span><span class="n">freq</span><span class="p">[</span><span class="n">mask1</span><span class="p">]</span><span class="o">/</span><span class="n">nu_m</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mf">2.</span><span class="p">))</span>
+    
+    <span class="n">flux</span><span class="p">[</span><span class="n">mask2</span><span class="p">]</span> <span class="o">=</span> <span class="n">fp</span><span class="o">*</span><span class="p">((</span><span class="n">freq</span><span class="p">[</span><span class="n">mask2</span><span class="p">]</span><span class="o">/</span><span class="n">nu_a</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mf">5.</span><span class="o">/</span><span class="mf">2.</span><span class="p">))</span>
+    <span class="n">flux_smooth</span><span class="p">[</span><span class="n">mask2</span><span class="p">]</span> <span class="o">=</span> <span class="n">bpl</span><span class="p">(</span><span class="n">nu</span><span class="o">=</span><span class="n">freq</span><span class="p">[</span><span class="n">mask2</span><span class="p">],</span><span class="n">fp</span><span class="o">=</span><span class="n">fp</span><span class="p">,</span><span class="n">nup</span><span class="o">=</span><span class="n">nu_a</span><span class="p">,</span><span class="n">beta1</span><span class="o">=</span><span class="mf">5.</span><span class="o">/</span><span class="mf">2.</span><span class="p">,</span><span class="n">beta2</span><span class="o">=-</span><span class="n">p</span><span class="o">/</span><span class="mf">2.</span><span class="p">,</span><span class="n">s</span><span class="o">=</span><span class="n">s</span><span class="p">)</span>
+
+    <span class="n">flux</span><span class="p">[</span><span class="n">mask3</span><span class="p">]</span> <span class="o">=</span> <span class="n">fp</span><span class="o">*</span><span class="p">((</span><span class="n">freq</span><span class="p">[</span><span class="n">mask3</span><span class="p">]</span><span class="o">/</span><span class="n">nu_a</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="o">-</span><span class="n">p</span><span class="o">/</span><span class="mf">2.</span><span class="p">))</span>
+    <span class="n">flux_smooth</span><span class="p">[</span><span class="n">mask3</span><span class="p">]</span> <span class="o">=</span> <span class="n">bpl</span><span class="p">(</span><span class="n">nu</span><span class="o">=</span><span class="n">freq</span><span class="p">[</span><span class="n">mask3</span><span class="p">],</span><span class="n">fp</span><span class="o">=</span><span class="n">fp</span><span class="p">,</span><span class="n">nup</span><span class="o">=</span><span class="n">nu_a</span><span class="p">,</span><span class="n">beta1</span><span class="o">=</span><span class="mf">5.</span><span class="o">/</span><span class="mf">2.</span><span class="p">,</span><span class="n">beta2</span><span class="o">=-</span><span class="n">p</span><span class="o">/</span><span class="mf">2.</span><span class="p">,</span><span class="n">s</span><span class="o">=</span><span class="n">s</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">flux</span><span class="p">,</span> <span class="n">flux_smooth</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">calc_spectrum_4</span><span class="p">(</span><span class="n">frequency</span><span class="p">,</span> <span class="n">f_nu_max</span><span class="p">,</span> <span class="n">nu_m</span><span class="p">,</span> <span class="n">nu_c</span><span class="p">,</span> <span class="n">nu_a</span><span class="p">,</span> <span class="n">nu_ac</span><span class="p">,</span> <span class="n">p</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Evaluating spectrun #4 from Granot and Sari (2002)</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    frequency : float or array</span>
+<span class="sd">        Frequency of observation transformed to an on-axis observer</span>
+<span class="sd">    f_nu_max : float</span>
+<span class="sd">        Flux density at the maximum</span>
+<span class="sd">    nu_m : float</span>
+<span class="sd">        Minimum frequency corresponding to the minimum Lorentz factor of the electrons in Hertz</span>
+<span class="sd">    nu_c : float</span>
+<span class="sd">        Cooling frequency corresponding to the cooling Lorentz factor of the electrons in Hertz</span>
+<span class="sd">    nu_a : float</span>
+<span class="sd">        SSA frequency</span>
+<span class="sd">    nu_ac : float</span>
+<span class="sd">        nu_ac frequency (defined in Granot and Sari 2002)</span>
+<span class="sd">    p : float</span>
+<span class="sd">        Power-law index of the electrons</span>
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    flux : float or array</span>
+<span class="sd">        Flux density in erg/s/Hz/cm^2 (un-smoothed)</span>
+<span class="sd">    flux_smooth : float or array</span>
+<span class="sd">        Flux density in erg/s/Hz/cm^2 (smoothed)</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">s</span> <span class="o">=</span> <span class="mf">0.907</span>
+    <span class="n">fp</span> <span class="o">=</span> <span class="n">f_nu_max</span><span class="o">*</span><span class="p">((</span><span class="n">nu_a</span><span class="o">/</span><span class="n">nu_c</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="o">-</span><span class="mf">1.</span><span class="o">/</span><span class="mf">2.</span><span class="p">))</span>
+    
+    <span class="n">freq</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_1d</span><span class="p">(</span><span class="n">frequency</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">flux</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty_like</span><span class="p">(</span><span class="n">freq</span><span class="p">)</span>
+    <span class="n">flux_smooth</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty_like</span><span class="p">(</span><span class="n">freq</span><span class="p">)</span>
+    
+    <span class="n">mask1</span> <span class="o">=</span> <span class="n">freq</span> <span class="o">&lt;=</span> <span class="n">nu_ac</span> <span class="c1"># nu &lt;= nu_ac</span>
+    <span class="n">mask2</span> <span class="o">=</span> <span class="p">(</span><span class="n">freq</span> <span class="o">&gt;</span> <span class="n">nu_ac</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">freq</span> <span class="o">&lt;=</span> <span class="n">nu_a</span><span class="p">)</span> <span class="c1"># nu_ac &lt; nu &lt;= nu_a</span>
+    <span class="n">mask3</span> <span class="o">=</span> <span class="p">(</span><span class="n">freq</span> <span class="o">&gt;</span> <span class="n">nu_ac</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">freq</span> <span class="o">&gt;</span> <span class="n">nu_a</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">freq</span> <span class="o">&lt;=</span> <span class="n">nu_m</span><span class="p">)</span> <span class="c1"># nu_ac &lt; nu_a &lt; nu &lt;= nu_m</span>
+    <span class="n">mask4</span> <span class="o">=</span> <span class="p">(</span><span class="n">freq</span> <span class="o">&gt;</span> <span class="n">nu_ac</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">freq</span> <span class="o">&gt;</span> <span class="n">nu_a</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">freq</span> <span class="o">&gt;</span> <span class="n">nu_m</span><span class="p">)</span> <span class="c1"># nu_ac &lt; nu_a &lt; nu_m &lt; nu</span>
+    
+    <span class="n">flux</span><span class="p">[</span><span class="n">mask1</span><span class="p">]</span> <span class="o">=</span> <span class="n">fp</span><span class="o">*</span><span class="p">((</span><span class="n">nu_ac</span><span class="o">/</span><span class="n">nu_a</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mf">11.</span><span class="o">/</span><span class="mf">8.</span><span class="p">))</span><span class="o">*</span><span class="p">((</span><span class="n">freq</span><span class="p">[</span><span class="n">mask1</span><span class="p">]</span><span class="o">/</span><span class="n">nu_ac</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mf">2.</span><span class="p">))</span>
+    <span class="n">flux_smooth</span><span class="p">[</span><span class="n">mask1</span><span class="p">]</span> <span class="o">=</span> <span class="n">bpl</span><span class="p">(</span><span class="n">nu</span><span class="o">=</span><span class="n">nu_ac</span><span class="p">,</span><span class="n">fp</span><span class="o">=</span><span class="n">fp</span><span class="p">,</span><span class="n">nup</span><span class="o">=</span><span class="n">nu_a</span><span class="p">,</span><span class="n">beta1</span><span class="o">=</span><span class="mf">11.</span><span class="o">/</span><span class="mf">8.</span><span class="p">,</span><span class="n">beta2</span><span class="o">=-</span><span class="mf">1.</span><span class="o">/</span><span class="mf">2.</span><span class="p">,</span><span class="n">s</span><span class="o">=</span><span class="n">s</span><span class="p">)</span><span class="o">*</span><span class="p">((</span><span class="n">freq</span><span class="p">[</span><span class="n">mask1</span><span class="p">]</span><span class="o">/</span><span class="n">nu_m</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mf">2.</span><span class="p">))</span>
+    
+    <span class="n">flux</span><span class="p">[</span><span class="n">mask2</span><span class="p">]</span> <span class="o">=</span> <span class="n">fp</span><span class="o">*</span><span class="p">((</span><span class="n">freq</span><span class="p">[</span><span class="n">mask2</span><span class="p">]</span><span class="o">/</span><span class="n">nu_a</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mf">11.</span><span class="o">/</span><span class="mf">8.</span><span class="p">))</span>
+    <span class="n">flux_smooth</span><span class="p">[</span><span class="n">mask2</span><span class="p">]</span> <span class="o">=</span> <span class="n">bpl</span><span class="p">(</span><span class="n">nu</span><span class="o">=</span><span class="n">freq</span><span class="p">[</span><span class="n">mask2</span><span class="p">],</span><span class="n">fp</span><span class="o">=</span><span class="n">fp</span><span class="p">,</span><span class="n">nup</span><span class="o">=</span><span class="n">nu_a</span><span class="p">,</span><span class="n">beta1</span><span class="o">=</span><span class="mf">11.</span><span class="o">/</span><span class="mf">8.</span><span class="p">,</span><span class="n">beta2</span><span class="o">=-</span><span class="mf">1.</span><span class="o">/</span><span class="mf">2.</span><span class="p">,</span><span class="n">s</span><span class="o">=</span><span class="n">s</span><span class="p">)</span>
+    
+    <span class="n">flux</span><span class="p">[</span><span class="n">mask3</span><span class="p">]</span> <span class="o">=</span> <span class="n">fp</span><span class="o">*</span><span class="p">((</span><span class="n">freq</span><span class="p">[</span><span class="n">mask3</span><span class="p">]</span><span class="o">/</span><span class="n">nu_a</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="o">-</span><span class="mf">1.</span><span class="o">/</span><span class="mf">2.</span><span class="p">))</span>
+    <span class="n">flux_smooth</span><span class="p">[</span><span class="n">mask3</span><span class="p">]</span> <span class="o">=</span> <span class="n">bpl</span><span class="p">(</span><span class="n">nu</span><span class="o">=</span><span class="n">freq</span><span class="p">[</span><span class="n">mask3</span><span class="p">],</span><span class="n">fp</span><span class="o">=</span><span class="n">fp</span><span class="p">,</span><span class="n">nup</span><span class="o">=</span><span class="n">nu_a</span><span class="p">,</span><span class="n">beta1</span><span class="o">=</span><span class="mf">11.</span><span class="o">/</span><span class="mf">8.</span><span class="p">,</span><span class="n">beta2</span><span class="o">=-</span><span class="mf">1.</span><span class="o">/</span><span class="mf">2.</span><span class="p">,</span><span class="n">s</span><span class="o">=</span><span class="n">s</span><span class="p">)</span>
+    
+    <span class="n">flux</span><span class="p">[</span><span class="n">mask4</span><span class="p">]</span> <span class="o">=</span> <span class="n">fp</span><span class="o">*</span><span class="p">((</span><span class="n">nu_m</span><span class="o">/</span><span class="n">nu_a</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="o">-</span><span class="mf">1.</span><span class="o">/</span><span class="mf">2.</span><span class="p">))</span><span class="o">*</span><span class="p">((</span><span class="n">freq</span><span class="p">[</span><span class="n">mask4</span><span class="p">]</span><span class="o">/</span><span class="n">nu_m</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="o">-</span><span class="n">p</span><span class="o">/</span><span class="mf">2.</span><span class="p">))</span>
+    <span class="n">flux_smooth</span><span class="p">[</span><span class="n">mask4</span><span class="p">]</span> <span class="o">=</span> <span class="n">bpl</span><span class="p">(</span><span class="n">nu</span><span class="o">=</span><span class="n">nu_m</span><span class="p">,</span><span class="n">fp</span><span class="o">=</span><span class="n">fp</span><span class="p">,</span><span class="n">nup</span><span class="o">=</span><span class="n">nu_a</span><span class="p">,</span><span class="n">beta1</span><span class="o">=</span><span class="mf">11.</span><span class="o">/</span><span class="mf">8.</span><span class="p">,</span><span class="n">beta2</span><span class="o">=-</span><span class="mf">1.</span><span class="o">/</span><span class="mf">2.</span><span class="p">,</span><span class="n">s</span><span class="o">=</span><span class="n">s</span><span class="p">)</span><span class="o">*</span><span class="p">((</span><span class="n">freq</span><span class="p">[</span><span class="n">mask4</span><span class="p">]</span><span class="o">/</span><span class="n">nu_m</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="o">-</span><span class="n">p</span><span class="o">/</span><span class="mf">2.</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">flux</span><span class="p">,</span> <span class="n">flux_smooth</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">calc_spectrum_5</span><span class="p">(</span><span class="n">frequency</span><span class="p">,</span> <span class="n">f_nu_max</span><span class="p">,</span> <span class="n">nu_m</span><span class="p">,</span> <span class="n">nu_c</span><span class="p">,</span> <span class="n">nu_a</span><span class="p">,</span> <span class="n">nu_ac</span><span class="p">,</span> <span class="n">p</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Evaluating spectrun #5 from Granot and Sari (2002)</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    frequency : float or array</span>
+<span class="sd">        Frequency of observation transformed to an on-axis observer</span>
+<span class="sd">    f_nu_max : float</span>
+<span class="sd">        Flux density at the maximum</span>
+<span class="sd">    nu_m : float</span>
+<span class="sd">        Minimum frequency corresponding to the minimum Lorentz factor of the electrons in Hertz</span>
+<span class="sd">    nu_c : float</span>
+<span class="sd">        Cooling frequency corresponding to the cooling Lorentz factor of the electrons in Hertz</span>
+<span class="sd">    nu_a : float</span>
+<span class="sd">        SSA frequency</span>
+<span class="sd">    nu_ac : float</span>
+<span class="sd">        nu_ac frequency (defined in Granot and Sari 2002)</span>
+<span class="sd">    p : float</span>
+<span class="sd">        Power-law index of the electrons</span>
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    flux : float or array</span>
+<span class="sd">        Flux density in erg/s/Hz/cm^2 (un-smoothed)</span>
+<span class="sd">    flux_smooth : float or array</span>
+<span class="sd">        Flux density in erg/s/Hz/cm^2 (smoothed)</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">s</span> <span class="o">=</span> <span class="mf">0.597</span>
+    <span class="n">fp</span> <span class="o">=</span> <span class="n">f_nu_max</span>
+    
+    <span class="n">freq</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_1d</span><span class="p">(</span><span class="n">frequency</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">flux</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty_like</span><span class="p">(</span><span class="n">freq</span><span class="p">)</span>
+    <span class="n">flux_smooth</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty_like</span><span class="p">(</span><span class="n">freq</span><span class="p">)</span>
+    
+    <span class="n">mask1</span> <span class="o">=</span> <span class="n">freq</span> <span class="o">&lt;=</span> <span class="n">nu_ac</span> <span class="c1"># nu &lt;= nu_ac</span>
+    <span class="n">mask2</span> <span class="o">=</span> <span class="p">(</span><span class="n">freq</span> <span class="o">&gt;</span> <span class="n">nu_ac</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">freq</span> <span class="o">&lt;=</span> <span class="n">nu_a</span><span class="p">)</span> <span class="c1"># nu_ac &lt; nu &lt;= nu_a</span>
+    <span class="n">mask3</span> <span class="o">=</span> <span class="p">(</span><span class="n">freq</span> <span class="o">&gt;</span> <span class="n">nu_ac</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">freq</span> <span class="o">&gt;</span> <span class="n">nu_a</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">freq</span> <span class="o">&lt;=</span> <span class="n">nu_c</span><span class="p">)</span> <span class="c1"># nu_ac &lt; nu_a &lt; nu &lt;= nu_c</span>
+    <span class="n">mask4</span> <span class="o">=</span> <span class="p">(</span><span class="n">freq</span> <span class="o">&gt;</span> <span class="n">nu_ac</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">freq</span> <span class="o">&gt;</span> <span class="n">nu_a</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">freq</span> <span class="o">&gt;</span> <span class="n">nu_c</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">freq</span> <span class="o">&lt;=</span> <span class="n">nu_m</span><span class="p">)</span> <span class="c1"># nu_ac &lt; nu_a &lt; nu_c &lt; nu &lt;= nu_m</span>
+    <span class="n">mask5</span> <span class="o">=</span> <span class="p">(</span><span class="n">freq</span> <span class="o">&gt;</span> <span class="n">nu_ac</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">freq</span> <span class="o">&gt;</span> <span class="n">nu_a</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">freq</span> <span class="o">&gt;</span> <span class="n">nu_c</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">freq</span> <span class="o">&gt;</span> <span class="n">nu_m</span><span class="p">)</span> <span class="c1"># nu_ac &lt; nu_a &lt; nu_c &lt; nu_m &lt; nu</span>
+    
+    <span class="n">flux</span><span class="p">[</span><span class="n">mask1</span><span class="p">]</span> <span class="o">=</span> <span class="n">fp</span><span class="o">*</span><span class="p">((</span><span class="n">nu_a</span><span class="o">/</span><span class="n">nu_c</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mf">1.</span><span class="o">/</span><span class="mf">3.</span><span class="p">))</span><span class="o">*</span><span class="p">((</span><span class="n">nu_ac</span><span class="o">/</span><span class="n">nu_a</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mf">11.</span><span class="o">/</span><span class="mf">8.</span><span class="p">))</span><span class="o">*</span><span class="p">((</span><span class="n">freq</span><span class="p">[</span><span class="n">mask1</span><span class="p">]</span><span class="o">/</span><span class="n">nu_ac</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mf">2.</span><span class="p">))</span>
+    <span class="n">flux_smooth</span><span class="p">[</span><span class="n">mask1</span><span class="p">]</span> <span class="o">=</span> <span class="n">bpl</span><span class="p">(</span><span class="n">nu</span><span class="o">=</span><span class="n">nu_a</span><span class="p">,</span><span class="n">fp</span><span class="o">=</span><span class="n">fp</span><span class="p">,</span><span class="n">nup</span><span class="o">=</span><span class="n">nu_c</span><span class="p">,</span><span class="n">beta1</span><span class="o">=</span><span class="mf">1.</span><span class="o">/</span><span class="mf">3.</span><span class="p">,</span><span class="n">beta2</span><span class="o">=-</span><span class="mf">1.</span><span class="o">/</span><span class="mf">2.</span><span class="p">,</span><span class="n">s</span><span class="o">=</span><span class="n">s</span><span class="p">)</span><span class="o">*</span><span class="p">((</span><span class="n">nu_ac</span><span class="o">/</span><span class="n">nu_a</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mf">11.</span><span class="o">/</span><span class="mf">8.</span><span class="p">))</span><span class="o">*</span><span class="p">((</span><span class="n">freq</span><span class="p">[</span><span class="n">mask1</span><span class="p">]</span><span class="o">/</span><span class="n">nu_ac</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mf">2.</span><span class="p">))</span>
+
+    <span class="n">flux</span><span class="p">[</span><span class="n">mask2</span><span class="p">]</span> <span class="o">=</span> <span class="n">fp</span><span class="o">*</span><span class="p">((</span><span class="n">nu_a</span><span class="o">/</span><span class="n">nu_c</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mf">1.</span><span class="o">/</span><span class="mf">3.</span><span class="p">))</span><span class="o">*</span><span class="p">((</span><span class="n">freq</span><span class="p">[</span><span class="n">mask2</span><span class="p">]</span><span class="o">/</span><span class="n">nu_a</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mf">11.</span><span class="o">/</span><span class="mf">8.</span><span class="p">))</span>
+    <span class="n">flux_smooth</span><span class="p">[</span><span class="n">mask2</span><span class="p">]</span> <span class="o">=</span> <span class="n">bpl</span><span class="p">(</span><span class="n">nu</span><span class="o">=</span><span class="n">nu_a</span><span class="p">,</span><span class="n">fp</span><span class="o">=</span><span class="n">fp</span><span class="p">,</span><span class="n">nup</span><span class="o">=</span><span class="n">nu_c</span><span class="p">,</span><span class="n">beta1</span><span class="o">=</span><span class="mf">1.</span><span class="o">/</span><span class="mf">3.</span><span class="p">,</span><span class="n">beta2</span><span class="o">=-</span><span class="mf">1.</span><span class="o">/</span><span class="mf">2.</span><span class="p">,</span><span class="n">s</span><span class="o">=</span><span class="n">s</span><span class="p">)</span><span class="o">*</span><span class="p">((</span><span class="n">freq</span><span class="p">[</span><span class="n">mask2</span><span class="p">]</span><span class="o">/</span><span class="n">nu_a</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mf">11.</span><span class="o">/</span><span class="mf">8.</span><span class="p">))</span>
+    
+    <span class="n">flux</span><span class="p">[</span><span class="n">mask3</span><span class="p">]</span> <span class="o">=</span> <span class="n">fp</span><span class="o">*</span><span class="p">((</span><span class="n">freq</span><span class="p">[</span><span class="n">mask3</span><span class="p">]</span><span class="o">/</span><span class="n">nu_c</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mf">1.</span><span class="o">/</span><span class="mf">3.</span><span class="p">))</span>
+    <span class="n">flux_smooth</span><span class="p">[</span><span class="n">mask3</span><span class="p">]</span> <span class="o">=</span> <span class="n">bpl</span><span class="p">(</span><span class="n">nu</span><span class="o">=</span><span class="n">freq</span><span class="p">[</span><span class="n">mask3</span><span class="p">],</span><span class="n">fp</span><span class="o">=</span><span class="n">fp</span><span class="p">,</span><span class="n">nup</span><span class="o">=</span><span class="n">nu_c</span><span class="p">,</span><span class="n">beta1</span><span class="o">=</span><span class="mf">1.</span><span class="o">/</span><span class="mf">3.</span><span class="p">,</span><span class="n">beta2</span><span class="o">=-</span><span class="mf">1.</span><span class="o">/</span><span class="mf">2.</span><span class="p">,</span><span class="n">s</span><span class="o">=</span><span class="n">s</span><span class="p">)</span>
+    
+    <span class="n">flux</span><span class="p">[</span><span class="n">mask4</span><span class="p">]</span> <span class="o">=</span> <span class="n">fp</span><span class="o">*</span><span class="p">((</span><span class="n">freq</span><span class="p">[</span><span class="n">mask4</span><span class="p">]</span><span class="o">/</span><span class="n">nu_c</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="o">/</span><span class="mf">2.</span><span class="p">))</span>
+    <span class="n">flux_smooth</span><span class="p">[</span><span class="n">mask4</span><span class="p">]</span> <span class="o">=</span> <span class="n">bpl</span><span class="p">(</span><span class="n">nu</span><span class="o">=</span><span class="n">freq</span><span class="p">[</span><span class="n">mask4</span><span class="p">],</span><span class="n">fp</span><span class="o">=</span><span class="n">fp</span><span class="p">,</span><span class="n">nup</span><span class="o">=</span><span class="n">nu_c</span><span class="p">,</span><span class="n">beta1</span><span class="o">=</span><span class="mf">1.</span><span class="o">/</span><span class="mf">3.</span><span class="p">,</span><span class="n">beta2</span><span class="o">=-</span><span class="mf">1.</span><span class="o">/</span><span class="mf">2.</span><span class="p">,</span><span class="n">s</span><span class="o">=</span><span class="n">s</span><span class="p">)</span>
+    
+    <span class="n">flux</span><span class="p">[</span><span class="n">mask5</span><span class="p">]</span> <span class="o">=</span> <span class="n">fp</span><span class="o">*</span><span class="p">((</span><span class="n">nu_m</span><span class="o">/</span><span class="n">nu_c</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="o">/</span><span class="mf">2.</span><span class="p">))</span><span class="o">*</span><span class="p">((</span><span class="n">freq</span><span class="p">[</span><span class="n">mask5</span><span class="p">]</span><span class="o">/</span><span class="n">nu_m</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="o">-</span><span class="n">p</span><span class="o">/</span><span class="mf">2.</span><span class="p">))</span>
+    <span class="n">flux_smooth</span><span class="p">[</span><span class="n">mask5</span><span class="p">]</span> <span class="o">=</span> <span class="n">bpl</span><span class="p">(</span><span class="n">nu</span><span class="o">=</span><span class="n">nu_m</span><span class="p">,</span><span class="n">fp</span><span class="o">=</span><span class="n">fp</span><span class="p">,</span><span class="n">nup</span><span class="o">=</span><span class="n">nu_c</span><span class="p">,</span><span class="n">beta1</span><span class="o">=</span><span class="mf">1.</span><span class="o">/</span><span class="mf">3.</span><span class="p">,</span><span class="n">beta2</span><span class="o">=-</span><span class="mf">1.</span><span class="o">/</span><span class="mf">2.</span><span class="p">,</span><span class="n">s</span><span class="o">=</span><span class="n">s</span><span class="p">)</span><span class="o">*</span><span class="p">((</span><span class="n">freq</span><span class="p">[</span><span class="n">mask5</span><span class="p">]</span><span class="o">/</span><span class="n">nu_m</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="o">-</span><span class="n">p</span><span class="o">/</span><span class="mf">2.</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">flux</span><span class="p">,</span> <span class="n">flux_smooth</span>
+
+<span class="c1"># synchrotron self absorption calculation and spectrum</span>
+<div class="viewcode-block" id="synchrotron_spectrum_func">
+<a class="viewcode-back" href="../../api/generated/simpleglow.spectrum.synchrotron_spectrum_func.html#simpleglow.spectrum.synchrotron_spectrum_func">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">synchrotron_spectrum_func</span><span class="p">(</span><span class="n">frequency</span><span class="p">,</span><span class="n">f_nu_max</span><span class="p">,</span><span class="n">nu_m</span><span class="p">,</span><span class="n">nu_c</span><span class="p">,</span><span class="n">nu_a</span><span class="p">,</span><span class="n">nu_ac</span><span class="p">,</span><span class="n">p</span><span class="p">,</span><span class="n">spectrum_type</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Evaluating the correct SED from Granot and Sari (2002)</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    frequency : float or array</span>
+<span class="sd">        Frequency of observation transformed to an on-axis observer</span>
+<span class="sd">    f_nu_max : float</span>
+<span class="sd">        Flux density at the maximum</span>
+<span class="sd">    nu_m : float</span>
+<span class="sd">        Minimum frequency corresponding to the minimum Lorentz factor of the electrons in Hertz</span>
+<span class="sd">    nu_c : float</span>
+<span class="sd">        Cooling frequency corresponding to the cooling Lorentz factor of the electrons in Hertz</span>
+<span class="sd">    nu_a : float</span>
+<span class="sd">        SSA frequency</span>
+<span class="sd">    nu_ac : float</span>
+<span class="sd">        nu_ac frequency (defined in Granot and Sari 2002)</span>
+<span class="sd">    p : float</span>
+<span class="sd">        Power-law index of the electrons</span>
+<span class="sd">    spectrum_type : int</span>
+<span class="sd">        Used to determine the spectral regime we are in</span>
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    flux : float or array</span>
+<span class="sd">        Flux density in erg/s/Hz/cm^2 (un-smoothed)</span>
+<span class="sd">    flux_smooth : float or array</span>
+<span class="sd">        Flux density in erg/s/Hz/cm^2 (smoothed)</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="n">spectrum_type</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="n">flux</span><span class="p">,</span> <span class="n">flux_smooth</span> <span class="o">=</span> <span class="n">calc_spectrum_1</span><span class="p">(</span><span class="n">frequency</span><span class="o">=</span><span class="n">frequency</span><span class="p">,</span> <span class="n">f_nu_max</span><span class="o">=</span><span class="n">f_nu_max</span><span class="p">,</span> <span class="n">nu_m</span><span class="o">=</span><span class="n">nu_m</span><span class="p">,</span> <span class="n">nu_c</span><span class="o">=</span><span class="n">nu_c</span><span class="p">,</span> <span class="n">nu_a</span><span class="o">=</span><span class="n">nu_a</span><span class="p">,</span> <span class="n">nu_ac</span><span class="o">=</span><span class="n">nu_ac</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="n">p</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">spectrum_type</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
+        <span class="n">flux</span><span class="p">,</span> <span class="n">flux_smooth</span> <span class="o">=</span> <span class="n">calc_spectrum_2</span><span class="p">(</span><span class="n">frequency</span><span class="o">=</span><span class="n">frequency</span><span class="p">,</span> <span class="n">f_nu_max</span><span class="o">=</span><span class="n">f_nu_max</span><span class="p">,</span> <span class="n">nu_m</span><span class="o">=</span><span class="n">nu_m</span><span class="p">,</span> <span class="n">nu_c</span><span class="o">=</span><span class="n">nu_c</span><span class="p">,</span> <span class="n">nu_a</span><span class="o">=</span><span class="n">nu_a</span><span class="p">,</span> <span class="n">nu_ac</span><span class="o">=</span><span class="n">nu_ac</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="n">p</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">spectrum_type</span> <span class="o">==</span> <span class="mi">3</span><span class="p">:</span>
+        <span class="n">flux</span><span class="p">,</span> <span class="n">flux_smooth</span> <span class="o">=</span> <span class="n">calc_spectrum_3</span><span class="p">(</span><span class="n">frequency</span><span class="o">=</span><span class="n">frequency</span><span class="p">,</span> <span class="n">f_nu_max</span><span class="o">=</span><span class="n">f_nu_max</span><span class="p">,</span> <span class="n">nu_m</span><span class="o">=</span><span class="n">nu_m</span><span class="p">,</span> <span class="n">nu_c</span><span class="o">=</span><span class="n">nu_c</span><span class="p">,</span> <span class="n">nu_a</span><span class="o">=</span><span class="n">nu_a</span><span class="p">,</span> <span class="n">nu_ac</span><span class="o">=</span><span class="n">nu_ac</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="n">p</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">spectrum_type</span> <span class="o">==</span> <span class="mi">4</span><span class="p">:</span>
+        <span class="n">flux</span><span class="p">,</span> <span class="n">flux_smooth</span> <span class="o">=</span> <span class="n">calc_spectrum_4</span><span class="p">(</span><span class="n">frequency</span><span class="o">=</span><span class="n">frequency</span><span class="p">,</span> <span class="n">f_nu_max</span><span class="o">=</span><span class="n">f_nu_max</span><span class="p">,</span> <span class="n">nu_m</span><span class="o">=</span><span class="n">nu_m</span><span class="p">,</span> <span class="n">nu_c</span><span class="o">=</span><span class="n">nu_c</span><span class="p">,</span> <span class="n">nu_a</span><span class="o">=</span><span class="n">nu_a</span><span class="p">,</span> <span class="n">nu_ac</span><span class="o">=</span><span class="n">nu_ac</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="n">p</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">spectrum_type</span> <span class="o">==</span> <span class="mi">5</span><span class="p">:</span>
+        <span class="n">flux</span><span class="p">,</span> <span class="n">flux_smooth</span> <span class="o">=</span> <span class="n">calc_spectrum_5</span><span class="p">(</span><span class="n">frequency</span><span class="o">=</span><span class="n">frequency</span><span class="p">,</span> <span class="n">f_nu_max</span><span class="o">=</span><span class="n">f_nu_max</span><span class="p">,</span> <span class="n">nu_m</span><span class="o">=</span><span class="n">nu_m</span><span class="p">,</span> <span class="n">nu_c</span><span class="o">=</span><span class="n">nu_c</span><span class="p">,</span> <span class="n">nu_a</span><span class="o">=</span><span class="n">nu_a</span><span class="p">,</span> <span class="n">nu_ac</span><span class="o">=</span><span class="n">nu_ac</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="n">p</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span> <span class="c1"># If for some reason that won&#39;t work we want to see it in an unphysical output</span>
+        <span class="n">flux_smooth</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
+        <span class="n">flux</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
+    
+    <span class="k">return</span> <span class="n">flux</span><span class="p">,</span> <span class="n">flux_smooth</span></div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Itai Sfaradi.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

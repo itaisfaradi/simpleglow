@@ -1,0 +1,159 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SimpleGlow &mdash; simpleglow 1.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=f2a433a1"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Model" href="api/model.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="#" class="icon icon-home">
+            simpleglow
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="api/model.html">Model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/microphysics.html">Microphysics</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/spectrum.html">Spectrum</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/inference.html">Inference</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="#">simpleglow</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="#" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">SimpleGlow</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="_sources/index.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="simpleglow">
+<h1>SimpleGlow<a class="headerlink" href="#simpleglow" title="Link to this heading"></a></h1>
+<section id="overview">
+<h2>Overview<a class="headerlink" href="#overview" title="Link to this heading"></a></h2>
+<p>SimpleGlow is a Python package for computing synchrotron emission from
+relativistic jets and non-relativistic outflows interacting with an
+external medium (general r^-k).</p>
+<p>The core workflow is:</p>
+<ol class="arabic simple">
+<li><p>Define physical parameters and priors.</p></li>
+<li><p>Compute the dynamical and spectral state at a given observer time.</p></li>
+<li><p>Evaluate the synchrotron spectrum at observed frequencies.</p></li>
+<li><p>Fit model parameters using MCMC.</p></li>
+</ol>
+<p>To accelerate the process the package assume that your observed time and
+frequency vectors are at the same length (for each time you have an
+observed frequency) and calculate the physical state for each unique time.
+Then, it calculates the broadband synchrotron SED based on Granot and Sari
+(2002) formalism.</p>
+<p>Things to add:
+- Inverse Compton cooling
+- Free-free absorption
+- Spreading jet dynamics
+- Implement correct spectral breaks outside the peak (currently the smoothening
+is just around the peak and we introduce sharp breaks otherwise)</p>
+<p>If you find this helpful please consider citing Sfaradi et al. (2025b)
+and this GitHub repo.</p>
+<div class="toctree-wrapper compound">
+<p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="api/model.html">Model</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="api/model.html#classes">Classes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/model.html#functions">Functions</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="api/microphysics.html">Microphysics</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="api/microphysics.html#functions">Functions</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="api/spectrum.html">Spectrum</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="api/spectrum.html#functions">Functions</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="api/inference.html">Inference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="api/inference.html#classes">Classes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/inference.html#functions">Functions</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="api/model.html" class="btn btn-neutral float-right" title="Model" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Itai Sfaradi.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

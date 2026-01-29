@@ -1,0 +1,176 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>simpleglow.model.compute_time_state &mdash; simpleglow 1.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../_static/documentation_options.js?v=f2a433a1"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="simpleglow.model.flux_from_state" href="simpleglow.model.flux_from_state.html" />
+    <link rel="prev" title="simpleglow.model.TimeState" href="simpleglow.model.TimeState.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../index.html" class="icon icon-home">
+            simpleglow
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="../model.html">Model</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../model.html#classes">Classes</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="../model.html#functions">Functions</a><ul class="current">
+<li class="toctree-l3 current"><a class="current reference internal" href="#">simpleglow.model.compute_time_state</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#simpleglow.model.compute_time_state"><code class="docutils literal notranslate"><span class="pre">compute_time_state()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="simpleglow.model.flux_from_state.html">simpleglow.model.flux_from_state</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../microphysics.html">Microphysics</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../index.html">simpleglow</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../model.html">Model</a></li>
+      <li class="breadcrumb-item active">simpleglow.model.compute_time_state</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../../_sources/api/generated/simpleglow.model.compute_time_state.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="simpleglow-model-compute-time-state">
+<h1>simpleglow.model.compute_time_state<a class="headerlink" href="#simpleglow-model-compute-time-state" title="Link to this heading"></a></h1>
+<dl class="py function">
+<dt class="sig sig-object py" id="simpleglow.model.compute_time_state">
+<span class="sig-prename descclassname"><span class="pre">simpleglow.model.</span></span><span class="sig-name descname"><span class="pre">compute_time_state</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">time_off</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">z</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">p</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">epsilon_e</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">epsilon_B</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Gamma0</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Ek_iso</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">theta0</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">theta_obs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">beta0</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">f_factor</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cosmo</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">FlatLambdaCDM(name=None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">H0</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;Quantity</span> <span class="pre">70.</span> <span class="pre">km</span> <span class="pre">/</span> <span class="pre">(Mpc</span> <span class="pre">s)&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Om0</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.3</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Tcmb0</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;Quantity</span> <span class="pre">2.725</span> <span class="pre">K&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Neff</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3.04</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m_nu</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;Quantity</span> <span class="pre">[0.</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">0.</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">0.]</span> <span class="pre">eV&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Ob0</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0)</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/simpleglow/model.html#compute_time_state"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#simpleglow.model.compute_time_state" title="Link to this definition"></a></dt>
+<dd><p>Compute the dynamical + synchrotron spectral state at a given observer time.</p>
+<p>This function is the central “state builder” used by the model evaluator:
+given an observer-frame time and physical parameters, it computes the shock
+dynamics (Γ, β, R), microphysics (B, electron counts and Lorentz factors),
+characteristic synchrotron break frequencies (ν_m, ν_c, ν_a), and the peak
+flux normalization. The output is returned as an immutable <a class="reference internal" href="../../generated/simpleglow.model.TimeState.html#simpleglow.model.TimeState" title="simpleglow.model.TimeState"><code class="xref py py-class docutils literal notranslate"><span class="pre">TimeState</span></code></a>.</p>
+<p>Two evolution branches are supported, selected by which mode-specific
+parameters are provided:</p>
+<dl class="simple">
+<dt>Relativistic jet branch (off-axis, non-spreading) Activated when <em>all</em> of the following are provided: <code class="docutils literal notranslate"><span class="pre">Gamma0</span></code>, <code class="docutils literal notranslate"><span class="pre">Ek_iso</span></code>, <code class="docutils literal notranslate"><span class="pre">theta0</span></code>, <code class="docutils literal notranslate"><span class="pre">theta_obs</span></code>.</dt><dd><ul class="simple">
+<li><p>Uses a root solve (<cite>root_scalar</cite>) to find Γ consistent with an off-axis time mapping via the factor <cite>a</cite>.</p></li>
+<li><p>Computes deceleration / jet-break / NR transition times and uses <cite>radius_non_spreading</cite> for radius evolution.</p></li>
+<li><p>Computes an off-axis “past factor” via <cite>past_factor_func</cite>.</p></li>
+</ul>
+</dd>
+<dt>Non-relativistic / power-law branch Activated when <em>all</em> of the following are provided: <code class="docutils literal notranslate"><span class="pre">beta0</span></code>, <code class="docutils literal notranslate"><span class="pre">m</span></code>, <code class="docutils literal notranslate"><span class="pre">f_factor</span></code>.</dt><dd><ul class="simple">
+<li><p>Uses power-law prescriptions for R(t) and β(t) via <cite>radius_powerlaw</cite> and <cite>beta_powerlaw</cite>.</p></li>
+<li><p>Sets <cite>a = 1</cite> and <cite>past_factor = 1</cite>.</p></li>
+</ul>
+</dd>
+</dl>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>time_off</strong> (<em>float</em>) – Observer-frame time (seconds) at which to compute the state.</p></li>
+<li><p><strong>z</strong> (<em>float</em>) – Redshift.</p></li>
+<li><p><strong>n0</strong> (<em>float</em>) – External number density normalization at r0 (e.g., cm^-3).</p></li>
+<li><p><strong>r0</strong> (<em>float</em>) – Reference radius for the density normalization (cm).</p></li>
+<li><p><strong>k</strong> (<em>float</em>) – External density power-law index: rho ∝ r^(-k).</p></li>
+<li><p><strong>p</strong> (<em>float</em>) – Electron power-law index.</p></li>
+<li><p><strong>epsilon_e</strong> (<em>float</em>) – Fraction of post-shock energy in non-thermal electrons.</p></li>
+<li><p><strong>epsilon_B</strong> (<em>float</em>) – Fraction of post-shock energy in magnetic fields.</p></li>
+<li><p><strong>Gamma0</strong> (<em>float</em><em>, </em><em>optional</em>) – Initial bulk Lorentz factor for the relativistic branch.</p></li>
+<li><p><strong>Ek_iso</strong> (<em>float</em><em>, </em><em>optional</em>) – Isotropic-equivalent kinetic energy for the relativistic branch (erg).</p></li>
+<li><p><strong>theta0</strong> (<em>float</em><em>, </em><em>optional</em>) – Jet half-opening angle (radians) for the relativistic branch.</p></li>
+<li><p><strong>theta_obs</strong> (<em>float</em><em>, </em><em>optional</em>) – Viewing angle (radians) for the relativistic branch.</p></li>
+<li><p><strong>beta0</strong> (<em>float</em><em>, </em><em>optional</em>) – Initial velocity (v/c) for the NR/power-law branch.</p></li>
+<li><p><strong>m</strong> (<em>float</em><em>, </em><em>optional</em>) – Deceleration (power-law) index for the NR/power-law branch.</p></li>
+<li><p><strong>f_factor</strong> (<em>float</em><em>, </em><em>optional</em>) – Emission filling factor (or related normalization) used by the NR branch electron-number prescription.</p></li>
+<li><p><strong>cosmo</strong> (<em>astropy.cosmology.Cosmology</em><em>, </em><em>optional</em>) – Cosmology used to compute luminosity distance. Defaults to <code class="docutils literal notranslate"><span class="pre">DEFAULT_COSMOLOGY</span></code>.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Immutable container with dynamics and spectral quantities at <cite>time_off</cite>.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="../../generated/simpleglow.model.TimeState.html#simpleglow.model.TimeState" title="simpleglow.model.TimeState">TimeState</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="simpleglow.model.TimeState.html" class="btn btn-neutral float-left" title="simpleglow.model.TimeState" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="simpleglow.model.flux_from_state.html" class="btn btn-neutral float-right" title="simpleglow.model.flux_from_state" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Itai Sfaradi.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

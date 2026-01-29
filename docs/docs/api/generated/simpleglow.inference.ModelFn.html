@@ -1,0 +1,166 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>simpleglow.inference.ModelFn &mdash; simpleglow 1.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../_static/documentation_options.js?v=f2a433a1"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="simpleglow.inference.gaussian_loglike" href="simpleglow.inference.gaussian_loglike.html" />
+    <link rel="prev" title="simpleglow.inference.Prior" href="simpleglow.inference.Prior.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../index.html" class="icon icon-home">
+            simpleglow
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../model.html">Model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../microphysics.html">Microphysics</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../spectrum.html">Spectrum</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../inference.html">Inference</a><ul class="current">
+<li class="toctree-l2 current"><a class="reference internal" href="../inference.html#classes">Classes</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="simpleglow.inference.PriorRule.html">simpleglow.inference.PriorRule</a></li>
+<li class="toctree-l3"><a class="reference internal" href="simpleglow.inference.Dataset.html">simpleglow.inference.Dataset</a></li>
+<li class="toctree-l3"><a class="reference internal" href="simpleglow.inference.ParamSpec.html">simpleglow.inference.ParamSpec</a></li>
+<li class="toctree-l3"><a class="reference internal" href="simpleglow.inference.Prior.html">simpleglow.inference.Prior</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">simpleglow.inference.ModelFn</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#simpleglow.inference.ModelFn"><code class="docutils literal notranslate"><span class="pre">ModelFn</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../inference.html#functions">Functions</a></li>
+</ul>
+</li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../index.html">simpleglow</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../inference.html">Inference</a></li>
+      <li class="breadcrumb-item active">simpleglow.inference.ModelFn</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../../_sources/api/generated/simpleglow.inference.ModelFn.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="simpleglow-inference-modelfn">
+<h1>simpleglow.inference.ModelFn<a class="headerlink" href="#simpleglow-inference-modelfn" title="Link to this heading"></a></h1>
+<dl class="py class">
+<dt class="sig sig-object py" id="simpleglow.inference.ModelFn">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">simpleglow.inference.</span></span><span class="sig-name descname"><span class="pre">ModelFn</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">spec</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">use_smooth</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/simpleglow/inference.html#ModelFn"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#simpleglow.inference.ModelFn" title="Link to this definition"></a></dt>
+<dd><p>Callable model wrapper for evaluating flux densities at (t, nu) points.</p>
+<p>Instances are callable and can be passed directly to likelihood or
+posterior evaluation routines.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>spec</strong> (<a class="reference internal" href="simpleglow.inference.ParamSpec.html#simpleglow.inference.ParamSpec" title="simpleglow.inference.ParamSpec"><em>ParamSpec</em></a>) – Parameter specification defining how the sampled parameter vector
+<code class="docutils literal notranslate"><span class="pre">theta</span></code> is unpacked into model keyword arguments.</p></li>
+<li><p><strong>use_smooth</strong> (<em>bool</em>) – If True, use the smooth flux component (index 1) returned by
+<code class="docutils literal notranslate"><span class="pre">flux_from_state</span></code>. If False, use the standard flux component
+(index 0).</p></li>
+</ul>
+</dd>
+</dl>
+<p class="rubric">Notes</p>
+<ul class="simple">
+<li><p>The model is evaluated point-wise and grouped by unique observer
+times, so the dynamical state is computed once per unique time.</p></li>
+<li><p>Model failures, non-finite values, or non-physical fluxes result in
+NaNs, allowing the likelihood to reject the parameter set.</p></li>
+</ul>
+<dl class="py method">
+<dt class="sig sig-object py" id="simpleglow.inference.ModelFn.__init__">
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">spec</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">use_smooth</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/simpleglow/inference.html#ModelFn.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#simpleglow.inference.ModelFn.__init__" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<p class="rubric">Methods</p>
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#simpleglow.inference.ModelFn.__init__" title="simpleglow.inference.ModelFn.__init__"><code class="xref py py-obj docutils literal notranslate"><span class="pre">__init__</span></code></a>(spec, use_smooth)</p></td>
+<td><p></p></td>
+</tr>
+</tbody>
+</table>
+</dd></dl>
+
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="simpleglow.inference.Prior.html" class="btn btn-neutral float-left" title="simpleglow.inference.Prior" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="simpleglow.inference.gaussian_loglike.html" class="btn btn-neutral float-right" title="simpleglow.inference.gaussian_loglike" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Itai Sfaradi.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

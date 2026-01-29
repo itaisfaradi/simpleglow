@@ -1,0 +1,451 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>simpleglow.microphysics &mdash; simpleglow 1.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../_static/documentation_options.js?v=f2a433a1"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../index.html" class="icon icon-home">
+            simpleglow
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <!-- Local TOC -->
+              <div class="local-toc"></div>
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../index.html">simpleglow</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">simpleglow.microphysics</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for simpleglow.microphysics</h1><div class="highlight"><pre>
+<span></span><span class="c1"># src/sfaradiglow/microphysics.py</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">astropy.constants</span><span class="w"> </span><span class="kn">import</span> <span class="n">m_p</span><span class="p">,</span> <span class="n">m_e</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">sigma_T</span>
+
+<span class="n">mp</span> <span class="o">=</span> <span class="n">m_p</span><span class="o">.</span><span class="n">cgs</span><span class="o">.</span><span class="n">value</span>
+<span class="n">me</span> <span class="o">=</span> <span class="n">m_e</span><span class="o">.</span><span class="n">cgs</span><span class="o">.</span><span class="n">value</span>
+<span class="n">C</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">cgs</span><span class="o">.</span><span class="n">value</span>
+<span class="n">sigmaT</span> <span class="o">=</span> <span class="n">sigma_T</span><span class="o">.</span><span class="n">cgs</span><span class="o">.</span><span class="n">value</span>
+<span class="n">qe</span> <span class="o">=</span> <span class="mf">4.8e-10</span> <span class="c1"># electron charge [cgs]</span>
+
+<div class="viewcode-block" id="bfield_func">
+<a class="viewcode-back" href="../../generated/simpleglow.microphysics.bfield_func.html#simpleglow.microphysics.bfield_func">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">bfield_func</span><span class="p">(</span><span class="n">epsilon_B</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">rho</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">Gamma</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">beta</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Magnetic field from epsilon_B * post-shock internal energy density.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    epsilon_B : float</span>
+<span class="sd">        Fraction of post-shock internal energy density in magnetic fields.</span>
+
+<span class="sd">    rho : float</span>
+<span class="sd">        External mass density at the shock (g cm⁻³).</span>
+
+<span class="sd">    Gamma : float, optional</span>
+<span class="sd">        Bulk Lorentz factor of the shocked fluid. Used for the relativistic</span>
+<span class="sd">        branch.</span>
+
+<span class="sd">    beta : float, optional</span>
+<span class="sd">        Dimensionless velocity (v/c) of the shocked fluid. Used for the</span>
+<span class="sd">        non-relativistic branch.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    float</span>
+<span class="sd">        Magnetic field strength in Gauss (cgs units).</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="n">beta</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">Gamma</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Provide either beta (for NR) or Gamma (for relativistic).&quot;</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">beta</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># Relativistic-ish branch</span>
+        <span class="n">e_int</span> <span class="o">=</span> <span class="mf">4.0</span> <span class="o">*</span> <span class="n">Gamma</span> <span class="o">*</span> <span class="p">(</span><span class="n">Gamma</span> <span class="o">-</span> <span class="mf">1.0</span><span class="p">)</span> <span class="o">*</span> <span class="n">rho</span> <span class="o">*</span> <span class="p">(</span><span class="n">C</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="c1"># NR strong shock branch: e_int ≈ (9/8) rho v^2</span>
+        <span class="n">v</span> <span class="o">=</span> <span class="n">beta</span> <span class="o">*</span> <span class="n">C</span>
+        <span class="n">e_int</span> <span class="o">=</span> <span class="p">(</span><span class="mf">9.0</span> <span class="o">/</span> <span class="mf">8.0</span><span class="p">)</span> <span class="o">*</span> <span class="n">rho</span> <span class="o">*</span> <span class="p">(</span><span class="n">v</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
+
+    <span class="c1"># B^2 / (8pi) = epsilon_B * e_int</span>
+    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mf">8.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">epsilon_B</span> <span class="o">*</span> <span class="n">e_int</span><span class="p">))</span></div>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">beta_dn</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">chi_e_0</span><span class="p">,</span> <span class="n">epsilon_e</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Deep-Newtonian correction</span>
+<span class="sd">    </span>
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    p : float</span>
+<span class="sd">        Power-law index of the electrons</span>
+
+<span class="sd">    chi_e_0 : float</span>
+<span class="sd">        Normalization for the fraction of electrons injected into the</span>
+<span class="sd">        non-thermal population (relativistic branch).</span>
+
+<span class="sd">    epsilon_e : float</span>
+<span class="sd">        Fraction of energy in the relativistic electrons</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    float</span>
+<span class="sd">        The deep-Newtonian transitional velocity</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span>
+        <span class="p">(</span><span class="mf">2.0</span> <span class="o">**</span> <span class="p">(</span><span class="mf">3.0</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">))</span>
+        <span class="o">*</span> <span class="p">((</span><span class="n">p</span> <span class="o">-</span> <span class="mf">1.0</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">p</span> <span class="o">-</span> <span class="mf">2.0</span><span class="p">))</span>
+        <span class="o">*</span> <span class="p">(</span><span class="n">chi_e_0</span> <span class="o">/</span> <span class="n">epsilon_e</span><span class="p">)</span>
+        <span class="o">*</span> <span class="p">(</span><span class="n">me</span> <span class="o">/</span> <span class="n">mp</span><span class="p">)</span>
+        <span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">chi_e</span><span class="p">(</span><span class="n">chi_e_0</span><span class="p">,</span> <span class="n">beta</span><span class="p">,</span> <span class="n">beta_dn</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Deep-Newtonian correction</span>
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    chi_e_0 : float</span>
+<span class="sd">        Normalization for the fraction of electrons injected into the</span>
+<span class="sd">        non-thermal population (relativistic branch).</span>
+
+<span class="sd">    beta : float</span>
+<span class="sd">        Velocity normalized to the speed of light</span>
+<span class="sd">    </span>
+<span class="sd">    beta_dn : float</span>
+<span class="sd">        The deep-Newtonian transitional velocity</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    float</span>
+<span class="sd">        The fraction of electrons injected into the</span>
+<span class="sd">        non-thermal population (relativistic branch).</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="n">chi_e_0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">minimum</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="p">(</span><span class="n">beta</span> <span class="o">/</span> <span class="n">beta_dn</span><span class="p">)</span> <span class="o">**</span> <span class="mf">2.0</span><span class="p">)</span>
+    
+<div class="viewcode-block" id="number_electron_func">
+<a class="viewcode-back" href="../../generated/simpleglow.microphysics.number_electron_func.html#simpleglow.microphysics.number_electron_func">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">number_electron_func</span><span class="p">(</span><span class="n">rho</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">radius</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">beta</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">p</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">epsilon_e</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> \
+                            <span class="n">chi_e_0</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">k</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">f_factor</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">epsilon_B</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Compute the effective number of emitting electrons.</span>
+
+<span class="sd">    This function returns the number of electrons contributing to the</span>
+<span class="sd">    synchrotron emission, using different prescriptions for relativistic</span>
+<span class="sd">    and non-relativistic outflows.</span>
+
+<span class="sd">    Two branches are supported:</span>
+
+<span class="sd">    Relativistic branch</span>
+<span class="sd">        Activated when ``chi_e_0`` and ``k`` are provided.</span>
+<span class="sd">        Follows the convention of Beniamini et al. (2023), where only a</span>
+<span class="sd">        fraction of shocked electrons participate in the non-thermal</span>
+<span class="sd">        distribution.</span>
+
+<span class="sd">    Non-relativistic branch</span>
+<span class="sd">        Activated when ``epsilon_B`` and ``f_factor`` are provided.</span>
+<span class="sd">        Follows the prescription introduced by Chevalier (1998) and</span>
+<span class="sd">        discussed in Sfaradi et al. (2025b), where the emitting volume</span>
+<span class="sd">        is parameterized via a filling factor.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    rho : float</span>
+<span class="sd">        External mass density at the shock (g cm⁻³).</span>
+
+<span class="sd">    radius : float</span>
+<span class="sd">        Shock radius (cm).</span>
+
+<span class="sd">    beta : float</span>
+<span class="sd">        Dimensionless shock velocity (v/c).</span>
+
+<span class="sd">    p : float</span>
+<span class="sd">        Electron power-law index.</span>
+
+<span class="sd">    epsilon_e : float</span>
+<span class="sd">        Fraction of post-shock energy in non-thermal electrons.</span>
+
+<span class="sd">    chi_e_0 : float, optional</span>
+<span class="sd">        Normalization for the fraction of electrons injected into the</span>
+<span class="sd">        non-thermal population (relativistic branch).</span>
+
+<span class="sd">    k : float, optional</span>
+<span class="sd">        External density power-law index (relativistic branch).</span>
+
+<span class="sd">    f_factor : float, optional</span>
+<span class="sd">        Emission filling factor defining the fraction of the shocked</span>
+<span class="sd">        volume that contributes to the emission (non-relativistic branch).</span>
+
+<span class="sd">    epsilon_B : float, optional</span>
+<span class="sd">        Fraction of post-shock energy in magnetic fields (non-relativistic</span>
+<span class="sd">        branch).</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    float</span>
+<span class="sd">        Effective number of emitting electrons.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    - Relativistic branch:</span>
+<span class="sd">      ``N_e = (ρ / m_p) * [π / (3 − k)] * R³ * χ_e(β)``.</span>
+<span class="sd">    - Non-relativistic branch:</span>
+<span class="sd">      The electron number density is inferred from energy partition</span>
+<span class="sd">      arguments and multiplied by an emitting volume</span>
+<span class="sd">      ``(4π/3) f_factor R³``.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="n">chi_e_0</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">k</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">Ne</span> <span class="o">=</span> <span class="p">(</span><span class="n">rho</span> <span class="o">/</span> <span class="n">mp</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="p">(</span><span class="mf">3.0</span> <span class="o">-</span> <span class="n">k</span><span class="p">))</span> <span class="o">*</span> <span class="p">(</span><span class="n">radius</span><span class="o">**</span><span class="mi">3</span><span class="p">)</span>
+        <span class="n">beta_dn_val</span> <span class="o">=</span> <span class="n">beta_dn</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">chi_e_0</span><span class="p">,</span> <span class="n">epsilon_e</span><span class="p">)</span>
+        <span class="n">chi_e_val</span> <span class="o">=</span> <span class="n">chi_e</span><span class="p">(</span><span class="n">chi_e_0</span><span class="p">,</span> <span class="n">beta</span><span class="p">,</span> <span class="n">beta_dn_val</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">Ne</span> <span class="o">*</span> <span class="n">chi_e_val</span>
+    <span class="k">elif</span> <span class="n">epsilon_B</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">f_factor</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">bfield</span> <span class="o">=</span> <span class="n">bfield_func</span><span class="p">(</span><span class="n">epsilon_B</span> <span class="o">=</span> <span class="n">epsilon_B</span><span class="p">,</span> <span class="n">rho</span> <span class="o">=</span> <span class="n">rho</span><span class="p">,</span> <span class="n">beta</span> <span class="o">=</span> <span class="n">beta</span><span class="p">)</span>
+        <span class="n">gamma_min_possible</span> <span class="o">=</span> <span class="mf">1.0</span>
+        <span class="n">N0</span> <span class="o">=</span> <span class="p">(</span><span class="n">epsilon_e</span> <span class="o">/</span> <span class="n">epsilon_B</span><span class="p">)</span> <span class="o">*</span> <span class="p">((</span><span class="n">bfield</span> <span class="o">**</span> <span class="mf">2.0</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">p</span> <span class="o">-</span> <span class="mf">2.0</span><span class="p">))</span> <span class="o">/</span> <span class="p">(</span><span class="mf">8.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="p">(</span><span class="n">gamma_min_possible</span> <span class="o">**</span> <span class="mf">2.0</span><span class="p">)</span> <span class="o">*</span> <span class="n">me</span> <span class="o">*</span> <span class="p">(</span><span class="n">C</span> <span class="o">**</span> <span class="mf">2.0</span><span class="p">))</span>
+        <span class="n">Volume</span> <span class="o">=</span> <span class="p">(</span><span class="mf">4.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mf">3.0</span><span class="p">)</span> <span class="o">*</span> <span class="n">f_factor</span> <span class="o">*</span> <span class="p">(</span><span class="n">radius</span> <span class="o">**</span> <span class="mf">3.0</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">N0</span> <span class="o">*</span> <span class="n">Volume</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Provide either f_factor (emission filling factor) and epsilon_B (for NR) or chi_e_0 and k (for relativistic).&quot;</span><span class="p">)</span></div>
+
+    
+
+<span class="k">def</span><span class="w"> </span><span class="nf">gamma_min_func</span><span class="p">(</span><span class="n">epsilon_e</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">p</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">Gamma</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">beta</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Compute the minimum electron Lorentz factor, γ_min.</span>
+
+<span class="sd">    Different lower bounds are enforced depending on whether the flow is</span>
+<span class="sd">    relativistic or non-relativistic.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    epsilon_e : float</span>
+<span class="sd">        Fraction of post-shock energy in non-thermal electrons.</span>
+
+<span class="sd">    p : float</span>
+<span class="sd">        Electron power-law index (p &gt; 2).</span>
+
+<span class="sd">    Gamma : float, optional</span>
+<span class="sd">        Bulk Lorentz factor of the shocked fluid. Used for the relativistic</span>
+<span class="sd">        branch.</span>
+
+<span class="sd">    beta : float, optional</span>
+<span class="sd">        Dimensionless velocity (v/c) of the shocked fluid. Used for the</span>
+<span class="sd">        non-relativistic branch.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    float</span>
+<span class="sd">        Minimum electron Lorentz factor γ_min.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="n">Gamma</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">gamma_min_possible</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mf">2.0</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">beta</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">gamma_min_possible</span> <span class="o">=</span> <span class="mf">1.0</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Provide either beta (for NR) or Gamma (for relativistic).&quot;</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">beta</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">Gamma</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="p">(</span><span class="n">beta</span> <span class="o">**</span> <span class="mf">2.0</span><span class="p">))</span>
+    <span class="n">gamma_min</span> <span class="o">=</span> <span class="n">epsilon_e</span><span class="o">*</span><span class="p">((</span><span class="n">p</span><span class="o">-</span><span class="mf">2.</span><span class="p">)</span><span class="o">/</span><span class="p">(</span><span class="n">p</span><span class="o">-</span><span class="mf">1.</span><span class="p">))</span><span class="o">*</span><span class="p">(</span><span class="n">mp</span><span class="o">/</span><span class="n">me</span><span class="p">)</span><span class="o">*</span><span class="p">(</span><span class="n">Gamma</span><span class="o">-</span><span class="mf">1.</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">gamma_min</span> <span class="o">&lt;</span> <span class="n">gamma_min_possible</span><span class="p">:</span>
+        <span class="n">gamma_min</span> <span class="o">=</span> <span class="n">gamma_min_possible</span>
+    <span class="k">return</span> <span class="n">gamma_min</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">gamma_c_func</span><span class="p">(</span><span class="n">Gamma</span><span class="p">,</span><span class="n">bfield</span><span class="p">,</span><span class="n">time</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Compute the electron cooling Lorentz factor.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    Gamma : float</span>
+<span class="sd">        Bulk Lorentz factor of the emitting region.</span>
+
+<span class="sd">    bfield : float</span>
+<span class="sd">        Post-shock magnetic field strength (Gauss).</span>
+
+<span class="sd">    time : float</span>
+<span class="sd">        Effective time available for radiative cooling (seconds). In the</span>
+<span class="sd">        relativistic case this is typically the on-axis/effective time.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    float</span>
+<span class="sd">        Cooling Lorentz factor γ_c.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    - Inverse-Compton cooling is not included (FOR NOW!!).</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">gamma_c</span> <span class="o">=</span> <span class="mf">6.</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">*</span><span class="n">me</span><span class="o">*</span><span class="n">C</span><span class="o">/</span><span class="p">(</span><span class="n">sigmaT</span><span class="o">*</span><span class="n">Gamma</span><span class="o">*</span><span class="p">(</span><span class="n">bfield</span><span class="o">**</span><span class="mf">2.</span><span class="p">)</span><span class="o">*</span><span class="p">(</span><span class="n">time</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">gamma_c</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">nu_c_func</span><span class="p">(</span><span class="n">bfield</span><span class="p">,</span><span class="n">p</span><span class="p">,</span><span class="n">epsilon_e</span><span class="p">,</span><span class="n">epsilon_B</span><span class="p">,</span><span class="n">Gamma</span><span class="p">,</span><span class="n">gamma_c</span><span class="p">,</span><span class="n">gamma_min</span><span class="p">,</span><span class="n">time</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Compute the synchrotron cooling frequency.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    bfield : float</span>
+<span class="sd">        Post-shock magnetic field strength (Gauss).</span>
+
+<span class="sd">    p : float</span>
+<span class="sd">        Electron power-law index. Included for interface consistency;</span>
+<span class="sd">        not explicitly used in the current expression.</span>
+
+<span class="sd">    epsilon_e : float</span>
+<span class="sd">        Fraction of post-shock energy in non-thermal electrons.</span>
+<span class="sd">        Included for interface consistency; not explicitly used.</span>
+
+<span class="sd">    epsilon_B : float</span>
+<span class="sd">        Fraction of post-shock energy in magnetic fields.</span>
+<span class="sd">        Included for interface consistency; not explicitly used.</span>
+
+<span class="sd">    Gamma : float</span>
+<span class="sd">        Bulk Lorentz factor of the emitting region.</span>
+
+<span class="sd">    gamma_c : float</span>
+<span class="sd">        Cooling electron Lorentz factor. Included for interface</span>
+<span class="sd">        consistency; not explicitly used.</span>
+
+<span class="sd">    gamma_min : float</span>
+<span class="sd">        Minimum electron Lorentz factor. Included for interface</span>
+<span class="sd">        consistency; not explicitly used.</span>
+
+<span class="sd">    time : float</span>
+<span class="sd">        Effective cooling time (seconds).</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    float</span>
+<span class="sd">        Synchrotron cooling frequency ν_c (Hz).</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    - This form is algebraically equivalent to computing ν(γ_c) using</span>
+<span class="sd">      ``gamma_c_func`` and the synchrotron characteristic frequency.</span>
+<span class="sd">    - Inverse-Compton cooling is not included (FOR NOW!!).</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">nu_c</span> <span class="o">=</span> <span class="mf">18.</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">*</span><span class="n">qe</span><span class="o">*</span><span class="n">me</span><span class="o">*</span><span class="n">C</span><span class="o">/</span><span class="p">((</span><span class="n">sigmaT</span><span class="o">**</span><span class="mf">2.</span><span class="p">)</span><span class="o">*</span><span class="p">(</span><span class="n">bfield</span><span class="o">**</span><span class="mf">3.</span><span class="p">)</span><span class="o">*</span><span class="n">Gamma</span><span class="o">*</span><span class="p">(</span><span class="n">time</span><span class="o">**</span><span class="mf">2.</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">nu_c</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">freq_gamma_e_func</span><span class="p">(</span><span class="n">Gamma</span><span class="p">,</span><span class="n">gamma_e</span><span class="p">,</span><span class="n">B</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Compute the synchrotron characteristic frequency for a given electron energy.</span>
+<span class="sd">    </span>
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    Gamma : float</span>
+<span class="sd">        Bulk Lorentz factor of the emitting region.</span>
+
+<span class="sd">    gamma_e : float</span>
+<span class="sd">        Electron Lorentz factor.</span>
+
+<span class="sd">    B : float</span>
+<span class="sd">        Magnetic field strength in the emitting region (Gauss).</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    float</span>
+<span class="sd">        Synchrotron characteristic frequency (Hz).</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">freq</span> <span class="o">=</span> <span class="n">Gamma</span><span class="o">*</span><span class="p">(</span><span class="n">gamma_e</span><span class="o">**</span><span class="mf">2.</span><span class="p">)</span><span class="o">*</span><span class="n">qe</span><span class="o">*</span><span class="n">B</span><span class="o">/</span><span class="p">(</span><span class="mf">2.</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">*</span><span class="n">me</span><span class="o">*</span><span class="n">C</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">freq</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">f2ge_func</span><span class="p">(</span><span class="n">Gamma</span><span class="p">,</span><span class="n">freq</span><span class="p">,</span><span class="n">B</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Convert synchrotron frequency to electron Lorentz factor.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    Gamma : float</span>
+<span class="sd">        Bulk Lorentz factor of the emitting region.</span>
+
+<span class="sd">    freq : float</span>
+<span class="sd">        Synchrotron frequency (Hz).</span>
+
+<span class="sd">    B : float</span>
+<span class="sd">        Magnetic field strength in the emitting region (Gauss).</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    float</span>
+<span class="sd">        Electron Lorentz factor γ_e corresponding to ``freq``.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">gamma_e</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mf">2.</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">*</span><span class="n">me</span><span class="o">*</span><span class="n">C</span><span class="o">*</span><span class="n">freq</span><span class="o">/</span><span class="p">(</span><span class="n">Gamma</span><span class="o">*</span><span class="n">qe</span><span class="o">*</span><span class="n">B</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">gamma_e</span>
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Itai Sfaradi.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
