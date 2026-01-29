@@ -1,6 +1,22 @@
 # simpleglow
 
-Synchrotron emission from a general power-law evolution and a top-hat jet model library (CGS units, MCMC inference)
+SimpleGlow is a Python package for computing synchrotron emission from relativistic jets and non-relativistic outflows interacting with an external medium (general r^-k).
+
+The core workflow is:
+- Define physical parameters and priors.
+- Compute the dynamical and spectral state at a given observer time.
+- Evaluate the synchrotron spectrum at observed frequencies.
+- Fit model parameters using MCMC.
+
+To accelerate the process the package assume that your observed time and frequency vectors are at the same length (for each time you have an observed frequency) and calculate the physical state for each unique time. Then, it calculates the broadband synchrotron SED based on Granot and Sari (2002) formalism.
+
+Things to add: 
+- Inverse Compton cooling 
+- Free-free absorption 
+- Spreading jet dynamics 
+- Implement correct spectral breaks outside the peak (currently the smoothening is just around the peak and we introduce sharp breaks otherwise)
+
+If you find this helpful please consider citing Sfaradi et al. (2025b) and this GitHub repo.
 
 ## Dev setup
 ```bash
