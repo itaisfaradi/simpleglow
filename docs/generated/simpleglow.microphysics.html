@@ -1,0 +1,137 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>simpleglow.microphysics &mdash; simpleglow 1.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=f2a433a1"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            simpleglow
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../api/model.html">Model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/microphysics.html">Microphysics</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">simpleglow</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">simpleglow.microphysics</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/generated/simpleglow.microphysics.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="module-simpleglow.microphysics">
+<span id="simpleglow-microphysics"></span><h1>simpleglow.microphysics<a class="headerlink" href="#module-simpleglow.microphysics" title="Link to this heading"></a></h1>
+<p class="rubric">Functions</p>
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">beta_dn</span></code>(p, chi_e_0, epsilon_e)</p></td>
+<td><p>Deep-Newtonian correction</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="simpleglow.microphysics.bfield_func.html#simpleglow.microphysics.bfield_func" title="simpleglow.microphysics.bfield_func"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bfield_func</span></code></a>(epsilon_B, rho[, Gamma, beta])</p></td>
+<td><p>Magnetic field from epsilon_B * post-shock internal energy density.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">chi_e</span></code>(chi_e_0, beta, beta_dn)</p></td>
+<td><p>Deep-Newtonian correction :type chi_e_0: float :param chi_e_0: Normalization for the fraction of electrons injected into the                 non-thermal population (relativistic branch). :type chi_e_0: float :type beta: float :param beta: Velocity normalized to the speed of light :type beta: float :type beta_dn: float :param beta_dn: The deep-Newtonian transitional velocity :type beta_dn: float.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="../api/generated/simpleglow.microphysics.f2ge_func.html#simpleglow.microphysics.f2ge_func" title="simpleglow.microphysics.f2ge_func"><code class="xref py py-obj docutils literal notranslate"><span class="pre">f2ge_func</span></code></a>(Gamma, freq, B)</p></td>
+<td><p>Convert synchrotron frequency to electron Lorentz factor.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="../api/generated/simpleglow.microphysics.freq_gamma_e_func.html#simpleglow.microphysics.freq_gamma_e_func" title="simpleglow.microphysics.freq_gamma_e_func"><code class="xref py py-obj docutils literal notranslate"><span class="pre">freq_gamma_e_func</span></code></a>(Gamma, gamma_e, B)</p></td>
+<td><p>Compute the synchrotron characteristic frequency for a given electron energy.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="../api/generated/simpleglow.microphysics.gamma_c_func.html#simpleglow.microphysics.gamma_c_func" title="simpleglow.microphysics.gamma_c_func"><code class="xref py py-obj docutils literal notranslate"><span class="pre">gamma_c_func</span></code></a>(Gamma, bfield, time)</p></td>
+<td><p>Compute the electron cooling Lorentz factor.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="../api/generated/simpleglow.microphysics.gamma_min_func.html#simpleglow.microphysics.gamma_min_func" title="simpleglow.microphysics.gamma_min_func"><code class="xref py py-obj docutils literal notranslate"><span class="pre">gamma_min_func</span></code></a>(epsilon_e, p[, Gamma, beta])</p></td>
+<td><p>Compute the minimum electron Lorentz factor, γ_min.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="../api/generated/simpleglow.microphysics.nu_c_func.html#simpleglow.microphysics.nu_c_func" title="simpleglow.microphysics.nu_c_func"><code class="xref py py-obj docutils literal notranslate"><span class="pre">nu_c_func</span></code></a>(bfield, p, epsilon_e, epsilon_B, ...)</p></td>
+<td><p>Compute the synchrotron cooling frequency.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="simpleglow.microphysics.number_electron_func.html#simpleglow.microphysics.number_electron_func" title="simpleglow.microphysics.number_electron_func"><code class="xref py py-obj docutils literal notranslate"><span class="pre">number_electron_func</span></code></a>(rho, radius, beta, p, ...)</p></td>
+<td><p>Compute the effective number of emitting electrons.</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Itai Sfaradi.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

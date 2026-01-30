@@ -1,0 +1,818 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>simpleglow.inference &mdash; simpleglow 1.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../_static/documentation_options.js?v=f2a433a1"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../index.html" class="icon icon-home">
+            simpleglow
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../api/model.html">Model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/microphysics.html">Microphysics</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/spectrum.html">Spectrum</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/inference.html">Inference</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../index.html">simpleglow</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">simpleglow.inference</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for simpleglow.inference</h1><div class="highlight"><pre>
+<span></span><span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Literal</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">multiprocessing</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">mp</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="k">try</span><span class="p">:</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">emcee</span>
+<span class="k">except</span> <span class="ne">ImportError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span> <span class="c1"># pragma: no cover</span>
+    <span class="k">raise</span> <span class="ne">ImportError</span><span class="p">(</span><span class="s2">&quot;Install MCMC extras: pip install -e &#39;.[mcmc]&quot;</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
+    
+<span class="kn">from</span><span class="w"> </span><span class="nn">.model</span><span class="w"> </span><span class="kn">import</span> <span class="n">flux_from_state</span><span class="p">,</span> <span class="n">compute_time_state</span>
+
+<span class="n">PriorType</span> <span class="o">=</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;uniform&quot;</span><span class="p">,</span> <span class="s2">&quot;log_uniform&quot;</span><span class="p">,</span> <span class="s2">&quot;normal&quot;</span><span class="p">]</span>
+
+<div class="viewcode-block" id="PriorRule">
+<a class="viewcode-back" href="../../api/generated/simpleglow.inference.PriorRule.html#simpleglow.inference.PriorRule">[docs]</a>
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">PriorRule</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Container describing a prior distribution for a single model parameter.</span>
+
+<span class="sd">    This class stores the minimal information needed to define common</span>
+<span class="sd">    one-dimensional priors used in inference (e.g., MCMC or nested sampling).</span>
+<span class="sd">    The interpretation of the fields depends on the value of `kind`.</span>
+
+<span class="sd">    Supported prior types</span>
+<span class="sd">    ---------------------</span>
+<span class="sd">    - &quot;uniform&quot;:</span>
+<span class="sd">        Uniform prior over the interval [lo, hi].</span>
+<span class="sd">        Requires: lo, hi</span>
+
+<span class="sd">    - &quot;log_uniform&quot;:</span>
+<span class="sd">        Log-uniform (Jeffreys) prior over the interval [lo, hi].</span>
+<span class="sd">        Requires: lo, hi</span>
+<span class="sd">        Notes: lo and hi must be strictly positive.</span>
+
+<span class="sd">    - &quot;normal&quot;:</span>
+<span class="sd">        Gaussian (normal) prior with mean `mu` and standard deviation `sigma`.</span>
+<span class="sd">        Requires: mu, sigma</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    kind : {&quot;uniform&quot;, &quot;log_uniform&quot;, &quot;normal&quot;}</span>
+<span class="sd">        Type of prior distribution.</span>
+
+<span class="sd">    lo : float, optional</span>
+<span class="sd">        Lower bound of the prior (used for uniform and log-uniform priors).</span>
+
+<span class="sd">    hi : float, optional</span>
+<span class="sd">        Upper bound of the prior (used for uniform and log-uniform priors).</span>
+
+<span class="sd">    mu : float, optional</span>
+<span class="sd">        Mean of the normal prior.</span>
+
+<span class="sd">    sigma : float, optional</span>
+<span class="sd">        Standard deviation of the normal prior.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    - This class does not perform validation; consistency checks</span>
+<span class="sd">      (e.g., required parameters, positivity of bounds) should be handled</span>
+<span class="sd">      by the code that consumes this object.</span>
+<span class="sd">    - The dataclass is frozen, making instances immutable and hashable.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">kind</span><span class="p">:</span> <span class="n">PriorType</span>
+    <span class="n">lo</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">hi</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">mu</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">sigma</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span></div>
+
+
+<span class="n">Array</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+<span class="n">Mode</span> <span class="o">=</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;jet&quot;</span><span class="p">,</span><span class="s2">&quot;nr&quot;</span><span class="p">]</span>
+<span class="c1"># -------------------------</span>
+<span class="c1"># Data container</span>
+<span class="c1"># -------------------------</span>
+<div class="viewcode-block" id="Dataset">
+<a class="viewcode-back" href="../../api/generated/simpleglow.inference.Dataset.html#simpleglow.inference.Dataset">[docs]</a>
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Dataset</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Immutable container for observational data points.</span>
+
+<span class="sd">    This class stores one-dimensional arrays describing a set of flux</span>
+<span class="sd">    density measurements at given observer times and frequencies. All</span>
+<span class="sd">    inputs are converted to 1D NumPy arrays of type ``float`` upon</span>
+<span class="sd">    initialization.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    t : array_like</span>
+<span class="sd">        Observer-frame time in seconds.</span>
+
+<span class="sd">    nu : array_like</span>
+<span class="sd">        Observed frequency in Hertz.</span>
+
+<span class="sd">    f : array_like</span>
+<span class="sd">        Observed flux density in erg s⁻¹ Hz⁻¹ cm⁻².</span>
+
+<span class="sd">    sigma : array_like</span>
+<span class="sd">        1-sigma uncertainty on the flux density, in the same units as ``f``.</span>
+
+<span class="sd">    Attributes</span>
+<span class="sd">    ----------</span>
+<span class="sd">    t : np.ndarray</span>
+<span class="sd">        1D array of observer times (seconds).</span>
+
+<span class="sd">    nu : np.ndarray</span>
+<span class="sd">        1D array of observing frequencies (Hertz).</span>
+
+<span class="sd">    f : np.ndarray</span>
+<span class="sd">        1D array of flux densities (erg s⁻¹ Hz⁻¹ cm⁻²).</span>
+
+<span class="sd">    sigma : np.ndarray</span>
+<span class="sd">        1D array of 1-sigma flux uncertainties.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    - All inputs are cast to ``float`` and flattened to 1D arrays using</span>
+<span class="sd">      ``reshape(-1)``.</span>
+<span class="sd">    - No explicit consistency checks are performed; the caller is</span>
+<span class="sd">      responsible for ensuring that all arrays have the same length and</span>
+<span class="sd">      correspond to the same data points.</span>
+<span class="sd">    - The class is frozen (immutable). Internal casting is handled via</span>
+<span class="sd">      ``__post_init__`` using ``object.__setattr__``.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">t</span><span class="p">:</span> <span class="n">Array</span>
+    <span class="n">nu</span><span class="p">:</span> <span class="n">Array</span>
+    <span class="n">f</span><span class="p">:</span> <span class="n">Array</span>
+    <span class="n">sigma</span><span class="p">:</span> <span class="n">Array</span>
+    
+    <span class="k">def</span><span class="w"> </span><span class="nf">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">&quot;t&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">t</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">))</span>
+        <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">&quot;nu&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">nu</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">))</span>
+        <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">&quot;f&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">f</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">))</span>
+        <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">&quot;sigma&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sigma</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">))</span></div>
+
+
+<span class="c1"># -------------------------</span>
+<span class="c1"># Parameterization</span>
+<span class="c1"># -------------------------</span>
+<div class="viewcode-block" id="ParamSpec">
+<a class="viewcode-back" href="../../api/generated/simpleglow.inference.ParamSpec.html#simpleglow.inference.ParamSpec">[docs]</a>
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ParamSpec</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Specification for mapping a sampled parameter vector ``theta`` to</span>
+<span class="sd">    keyword arguments accepted by the physical model.</span>
+
+<span class="sd">    A ``ParamSpec`` defines:</span>
+<span class="sd">    - which parameters are sampled and in what order,</span>
+<span class="sd">    - which parameters are fixed,</span>
+<span class="sd">    - how parameters are transformed or interpreted,</span>
+<span class="sd">    - and which parameters must be present for a given model mode.</span>
+
+<span class="sd">    The ``unpack`` method converts a 1D array ``theta`` into a dictionary</span>
+<span class="sd">    of model keyword arguments with a unified signature.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    mode : str</span>
+<span class="sd">        Model mode. Supported values are:</span>
+<span class="sd">        - &quot;jet&quot;: relativistic jet model; requires</span>
+<span class="sd">          Ek_iso, Gamma0, theta0, theta_obs</span>
+<span class="sd">        - &quot;nr&quot;: non-relativistic model; requires</span>
+<span class="sd">          beta0, m, f_factor</span>
+
+<span class="sd">        The value is normalized to lowercase and stripped of whitespace.</span>
+
+<span class="sd">    names : tuple of str</span>
+<span class="sd">        Names of the sampled parameters, in the same order as elements</span>
+<span class="sd">        appear in ``theta``.</span>
+
+<span class="sd">    fixed : dict of str to float</span>
+<span class="sd">        Parameters that are not sampled and are held fixed.</span>
+
+<span class="sd">    log10 : tuple of str, optional</span>
+<span class="sd">        Names of parameters that are sampled in log10-space. This field</span>
+<span class="sd">        documents intent but is not applied inside ``unpack``.</span>
+
+<span class="sd">    priors : dict of str to PriorRule, optional</span>
+<span class="sd">        Prior rules for parameters in ``theta``-space.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    - This class does not apply priors or log-space transforms; it only</span>
+<span class="sd">      defines the bookkeeping needed to construct model inputs.</span>
+<span class="sd">    - The dataclass is frozen (immutable). Mode normalization is handled</span>
+<span class="sd">      in ``__post_init__``.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    
+    <span class="n">mode</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">names</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
+    <span class="n">fixed</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span>
+    <span class="n">log10</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span>
+    <span class="n">priors</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">PriorRule</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+    
+    <span class="k">def</span><span class="w"> </span><span class="nf">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">&quot;mode&quot;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">mode</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">())</span>
+    
+    <span class="k">def</span><span class="w"> </span><span class="nf">unpack</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">theta</span><span class="p">:</span> <span class="n">Array</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Convert a sampled parameter vector into model keyword arguments.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        theta : array_like</span>
+<span class="sd">            1D array of sampled parameter values. Its length must match</span>
+<span class="sd">            ``len(self.names)``.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        dict</span>
+<span class="sd">            Dictionary of keyword arguments suitable for passing directly</span>
+<span class="sd">            to the model implementation. All required parameters are</span>
+<span class="sd">            present; parameters not relevant to the selected mode are</span>
+<span class="sd">            included with value ``None``.</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">theta</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">theta</span><span class="p">,</span> <span class="n">dtype</span> <span class="o">=</span> <span class="nb">float</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">theta</span><span class="o">.</span><span class="n">size</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">names</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;theta has size </span><span class="si">{</span><span class="n">theta</span><span class="o">.</span><span class="n">size</span><span class="si">}</span><span class="s2"> but ParamSpec expect </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">names</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            
+        <span class="n">d</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">fixed</span><span class="p">)</span>
+        <span class="c1"># Apply transforms for sampled params</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">val</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">names</span><span class="p">,</span> <span class="n">theta</span><span class="p">):</span>
+            <span class="n">d</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">val</span><span class="p">)</span>
+        <span class="n">d</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="n">name</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">val</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">val</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">names</span><span class="p">,</span> <span class="n">theta</span><span class="p">)})</span>
+        
+        <span class="c1"># Ensure unified signature keys exist (set missing to None)</span>
+        <span class="c1"># Common required:</span>
+        <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">&quot;z&quot;</span><span class="p">,</span> <span class="s2">&quot;n0&quot;</span><span class="p">,</span> <span class="s2">&quot;r0&quot;</span><span class="p">,</span> <span class="s2">&quot;k&quot;</span><span class="p">,</span> <span class="s2">&quot;p&quot;</span><span class="p">,</span> <span class="s2">&quot;epsilon_e&quot;</span><span class="p">,</span> <span class="s2">&quot;epsilon_B&quot;</span><span class="p">]:</span>
+            <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">d</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Missing required parameter &#39;</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">&#39; in ParamSpec.fixed or ParamSpec.names&quot;</span><span class="p">)</span>
+        
+        <span class="c1"># Mode-specific: fill the other branch with None</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">mode</span> <span class="o">==</span> <span class="s2">&quot;jet&quot;</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">&quot;Gamma0&quot;</span><span class="p">,</span> <span class="s2">&quot;Ek_iso&quot;</span><span class="p">,</span> <span class="s2">&quot;theta0&quot;</span><span class="p">,</span> <span class="s2">&quot;theta_obs&quot;</span><span class="p">]:</span>
+                <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">d</span><span class="p">:</span>
+                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Missing required parameter &#39;</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">&#39; in ParamSpec.fixed or ParamSpec.names&quot;</span><span class="p">)</span>
+            <span class="n">d</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">&quot;beta0&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="n">d</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">&quot;m&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="n">d</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">&quot;f_factor&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">mode</span> <span class="o">==</span> <span class="s2">&quot;nr&quot;</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">&quot;beta0&quot;</span><span class="p">,</span> <span class="s2">&quot;m&quot;</span><span class="p">,</span> <span class="s2">&quot;f_factor&quot;</span><span class="p">]:</span>
+                <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">d</span><span class="p">:</span>
+                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Missing required parameter &#39;</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">&#39; in ParamSpec.fixed or ParamSpec.names&quot;</span><span class="p">)</span>
+            <span class="n">d</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">&quot;Gamma0&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="n">d</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">&quot;Ek_iso&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="n">d</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">&quot;theta0&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="n">d</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">&quot;theta_obs&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>  <span class="c1"># pragma: no cover</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Unknown mode: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">mode</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        
+        <span class="k">return</span> <span class="n">d</span></div>
+
+
+<span class="c1"># -------------------------</span>
+<span class="c1"># Likelihood / priors</span>
+<span class="c1"># -------------------------</span>
+
+<div class="viewcode-block" id="Prior">
+<a class="viewcode-back" href="../../api/generated/simpleglow.inference.Prior.html#simpleglow.inference.Prior">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">Prior</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Log-prior evaluator for a parameter vector ``theta``.</span>
+
+<span class="sd">    This object converts a :class:`ParamSpec` prior specification into a</span>
+<span class="sd">    callable that returns the total log prior probability, ``log p(theta)``.</span>
+<span class="sd">    Each element of ``theta`` is matched to a parameter name via</span>
+<span class="sd">    ``spec.names`` and evaluated using the corresponding :class:`PriorRule`.</span>
+
+<span class="sd">    Supported prior rules</span>
+<span class="sd">    ---------------------</span>
+<span class="sd">    - &quot;uniform&quot;:</span>
+<span class="sd">        Flat prior within bounds. Outside bounds returns ``-np.inf``.</span>
+<span class="sd">        If the parameter name is listed in ``spec.log10``, the bounds are</span>
+<span class="sd">        interpreted in log10-space (i.e., checks ``lo &lt;= log10(val) &lt;= hi``).</span>
+
+<span class="sd">    - &quot;normal&quot;:</span>
+<span class="sd">        Gaussian prior with mean ``mu`` and standard deviation ``sigma``.</span>
+<span class="sd">        Contributes the standard normal log-density.</span>
+
+<span class="sd">    - &quot;log_uniform&quot;:</span>
+<span class="sd">        Jeffreys / log-flat prior for positive parameters within bounds:</span>
+<span class="sd">        returns ``-log(val)`` plus truncation. Requires ``val &gt; 0`` and</span>
+<span class="sd">        ``lo &lt;= val &lt;= hi``; otherwise returns ``-np.inf``.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    - The prior is evaluated in the units/parameterization of ``theta`` as</span>
+<span class="sd">      passed in, except for parameters listed in ``spec.log10`` under the</span>
+<span class="sd">      &quot;uniform&quot; rule, where bounds are applied to ``log10(val)``.</span>
+<span class="sd">    - Missing prior rules for any sampled parameter raise ``ValueError``.</span>
+<span class="sd">    - This object does not validate that each PriorRule has the required</span>
+<span class="sd">      fields set (e.g. ``lo/hi`` or ``mu/sigma``); invalid rules may raise</span>
+<span class="sd">      ``TypeError``/``ValueError`` at evaluation time.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+<div class="viewcode-block" id="Prior.__init__">
+<a class="viewcode-back" href="../../api/generated/simpleglow.inference.Prior.html#simpleglow.inference.Prior.__init__">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">spec</span><span class="p">:</span> <span class="n">ParamSpec</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        spec : ParamSpec</span>
+<span class="sd">            Parameter specification containing the sampled parameter names</span>
+<span class="sd">            and the prior rules mapping.</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="n">spec</span><span class="o">.</span><span class="n">priors</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;spec.priors must be provided for Prior&quot;</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">names</span> <span class="o">=</span> <span class="n">spec</span><span class="o">.</span><span class="n">names</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">rules</span> <span class="o">=</span> <span class="n">spec</span><span class="o">.</span><span class="n">priors</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">log10</span> <span class="o">=</span> <span class="n">spec</span><span class="o">.</span><span class="n">log10</span></div>
+
+        
+    <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">theta</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Evaluate the total log prior for a given parameter vector.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        theta : array_like</span>
+<span class="sd">            1D parameter vector in the same order as ``self.names``.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        float</span>
+<span class="sd">            Total log prior probability. Returns ``-np.inf`` if any parameter</span>
+<span class="sd">            violates a bounded prior constraint.</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">theta</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">theta</span><span class="p">,</span> <span class="nb">float</span><span class="p">)</span>
+        <span class="n">lp</span> <span class="o">=</span> <span class="mf">0.0</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">val</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">names</span><span class="p">,</span> <span class="n">theta</span><span class="p">):</span>
+            <span class="n">rule</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">rules</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">rule</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;No prior rule for parameter &#39;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">&#39;&quot;</span><span class="p">)</span>
+                
+            <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">log10</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="o">~</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">val</span><span class="p">))</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">val</span> <span class="o">&lt;</span> <span class="o">-</span><span class="mf">1e-30</span><span class="p">):</span>
+                    <span class="n">val</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">val</span><span class="p">,</span> <span class="mf">1e-300</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">)</span>
+                <span class="n">val</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="n">val</span><span class="p">)</span>
+                
+            <span class="k">if</span> <span class="n">rule</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="s2">&quot;uniform&quot;</span><span class="p">:</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">rule</span><span class="o">.</span><span class="n">lo</span> <span class="o">&lt;=</span> <span class="n">val</span> <span class="o">&lt;=</span> <span class="n">rule</span><span class="o">.</span><span class="n">hi</span><span class="p">):</span>
+                    <span class="k">return</span> <span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">inf</span>
+            <span class="k">elif</span> <span class="n">rule</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="s2">&quot;normal&quot;</span><span class="p">:</span>
+                <span class="n">lp</span> <span class="o">+=</span> <span class="o">-</span><span class="mf">0.5</span> <span class="o">*</span> <span class="p">((</span><span class="n">val</span> <span class="o">-</span> <span class="n">rule</span><span class="o">.</span><span class="n">mu</span><span class="p">)</span> <span class="o">/</span> <span class="n">rule</span><span class="o">.</span><span class="n">sigma</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">rule</span><span class="o">.</span><span class="n">sigma</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">2</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">))</span>
+
+            <span class="k">elif</span> <span class="n">rule</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="s2">&quot;log_uniform&quot;</span><span class="p">:</span>
+                <span class="c1"># only meaningful if val is linear-positive in theta-space</span>
+                <span class="k">if</span> <span class="n">val</span> <span class="o">&lt;=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="ow">not</span> <span class="p">(</span><span class="n">rule</span><span class="o">.</span><span class="n">lo</span> <span class="o">&lt;=</span> <span class="n">val</span> <span class="o">&lt;=</span> <span class="n">rule</span><span class="o">.</span><span class="n">hi</span><span class="p">):</span>
+                    <span class="k">return</span> <span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">inf</span>
+                <span class="n">lp</span> <span class="o">+=</span> <span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">val</span><span class="p">)</span>
+
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Unknown prior kind: </span><span class="si">{</span><span class="n">rule</span><span class="o">.</span><span class="n">kind</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">lp</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="gaussian_loglike">
+<a class="viewcode-back" href="../../api/generated/simpleglow.inference.gaussian_loglike.html#simpleglow.inference.gaussian_loglike">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">gaussian_loglike</span><span class="p">(</span><span class="n">resid</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span> <span class="n">sigma</span><span class="p">:</span> <span class="n">Array</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Compute the Gaussian log-likelihood for a set of residuals.</span>
+
+<span class="sd">    This function evaluates the log-likelihood assuming independent,</span>
+<span class="sd">    normally distributed errors with known standard deviations.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    resid : array_like</span>
+<span class="sd">        Residuals between the observed data and the model prediction</span>
+<span class="sd">        (e.g., data − model).</span>
+
+<span class="sd">    sigma : array_like</span>
+<span class="sd">        1-sigma uncertainties associated with each residual. Must have</span>
+<span class="sd">        the same shape as ``resid``.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    float</span>
+<span class="sd">        The total Gaussian log-likelihood.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    - The likelihood is given by:</span>
+<span class="sd">      ``-0.5 * sum[(resid / sigma)^2 + log(2π σ^2)]``.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="o">-</span><span class="mf">0.5</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">((</span><span class="n">resid</span> <span class="o">/</span> <span class="n">sigma</span><span class="p">)</span> <span class="o">**</span> <span class="mf">2.0</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mf">2.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">sigma</span> <span class="o">**</span> <span class="mf">2.0</span><span class="p">)))</span></div>
+
+    
+<div class="viewcode-block" id="log_probability">
+<a class="viewcode-back" href="../../api/generated/simpleglow.inference.log_probability.html#simpleglow.inference.log_probability">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">log_probability</span><span class="p">(</span><span class="n">theta</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">Dataset</span><span class="p">,</span> <span class="n">model_fn</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Array</span><span class="p">,</span> <span class="n">Array</span><span class="p">,</span> <span class="n">Array</span><span class="p">],</span> <span class="n">Array</span><span class="p">],</span> <span class="n">prior_fn</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Array</span><span class="p">],</span> <span class="nb">float</span><span class="p">],</span> <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Compute the total log-posterior probability for a parameter vector.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    theta : array_like</span>
+<span class="sd">        1D array of sampled parameters.</span>
+
+<span class="sd">    data : Dataset</span>
+<span class="sd">        Observational data container holding times, frequencies, fluxes,</span>
+<span class="sd">        and uncertainties.</span>
+
+<span class="sd">    model_fn : callable</span>
+<span class="sd">        Model function with signature</span>
+<span class="sd">        ``model_fn(t, nu, theta) -&gt; f_model``, where ``t`` and ``nu`` are</span>
+<span class="sd">        arrays from ``data`` and ``f_model`` is the predicted flux</span>
+<span class="sd">        density array.</span>
+
+<span class="sd">    prior_fn : callable</span>
+<span class="sd">        Prior function with signature ``prior_fn(theta) -&gt; log_prior``.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    float</span>
+<span class="sd">        Total log-posterior probability. Returns ``-np.inf`` if the prior</span>
+<span class="sd">        is invalid, the model fails, or any non-finite values are produced.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">lp</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">prior_fn</span><span class="p">(</span><span class="n">theta</span><span class="p">))</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">lp</span><span class="p">):</span>
+        <span class="k">return</span> <span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">inf</span>
+    <span class="n">f_model</span> <span class="o">=</span> <span class="n">model_fn</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">t</span><span class="p">,</span> <span class="n">data</span><span class="o">.</span><span class="n">nu</span><span class="p">,</span> <span class="n">theta</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">f_model</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">inf</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">f_model</span><span class="p">)):</span>
+        <span class="k">return</span> <span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">inf</span>
+    <span class="n">f_model</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">f_model</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">f_model</span><span class="p">)):</span>
+        <span class="k">return</span> <span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">inf</span>
+    
+    <span class="n">resid</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">f</span> <span class="o">-</span> <span class="n">f_model</span>
+    <span class="n">ll</span> <span class="o">=</span> <span class="n">gaussian_loglike</span><span class="p">(</span><span class="n">resid</span><span class="p">,</span> <span class="n">data</span><span class="o">.</span><span class="n">sigma</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">lp</span> <span class="o">+</span> <span class="n">ll</span><span class="p">)</span></div>
+
+
+
+<span class="c1"># -------------------------</span>
+<span class="c1"># Walker init + run</span>
+<span class="c1"># -------------------------</span>
+<div class="viewcode-block" id="initialize_walkers">
+<a class="viewcode-back" href="../../api/generated/simpleglow.inference.initialize_walkers.html#simpleglow.inference.initialize_walkers">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">initialize_walkers</span><span class="p">(</span><span class="n">theta01</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span> <span class="n">nwalkers</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">frac</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-3</span><span class="p">,</span> <span class="n">rng</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">Generator</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Array</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Initialize MCMC walkers around an initial parameter vector.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    theta01 : array_like</span>
+<span class="sd">        Reference parameter vector around which walkers are initialized.</span>
+
+<span class="sd">    nwalkers : int</span>
+<span class="sd">        Number of walkers to generate.</span>
+
+<span class="sd">    frac : float, optional</span>
+<span class="sd">        Fractional width of the Gaussian perturbations. The standard</span>
+<span class="sd">        deviation for each parameter is ``frac * |theta01|`` (or</span>
+<span class="sd">        ``frac`` if the parameter value is zero). Default is ``1e-3``.</span>
+
+<span class="sd">    rng : np.random.Generator, optional</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    np.ndarray</span>
+<span class="sd">        Array of shape ``(nwalkers, len(theta01))`` containing the</span>
+<span class="sd">        initialized walker positions.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    - This initialization assumes that ``theta01`` is a reasonable</span>
+<span class="sd">      starting point for the sampler.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">rng</span> <span class="o">=</span> <span class="n">rng</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">()</span>
+    <span class="n">theta01</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">theta01</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">scale</span> <span class="o">=</span> <span class="n">frac</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">theta01</span> <span class="o">!=</span> <span class="mf">0.0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">theta01</span><span class="p">),</span> <span class="mf">1.0</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">theta01</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="n">nwalkers</span><span class="p">,</span> <span class="n">theta01</span><span class="o">.</span><span class="n">size</span><span class="p">))</span> <span class="o">*</span> <span class="n">scale</span></div>
+
+
+<div class="viewcode-block" id="ModelFn">
+<a class="viewcode-back" href="../../api/generated/simpleglow.inference.ModelFn.html#simpleglow.inference.ModelFn">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">ModelFn</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Callable model wrapper for evaluating flux densities at (t, nu) points.</span>
+
+<span class="sd">    Instances are callable and can be passed directly to likelihood or</span>
+<span class="sd">    posterior evaluation routines.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    spec : ParamSpec</span>
+<span class="sd">        Parameter specification defining how the sampled parameter vector</span>
+<span class="sd">        ``theta`` is unpacked into model keyword arguments.</span>
+
+<span class="sd">    use_smooth : bool</span>
+<span class="sd">        If True, use the smooth flux component (index 1) returned by</span>
+<span class="sd">        ``flux_from_state``. If False, use the standard flux component</span>
+<span class="sd">        (index 0).</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    - The model is evaluated point-wise and grouped by unique observer</span>
+<span class="sd">      times, so the dynamical state is computed once per unique time.</span>
+<span class="sd">    - Model failures, non-finite values, or non-physical fluxes result in</span>
+<span class="sd">      NaNs, allowing the likelihood to reject the parameter set.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+<div class="viewcode-block" id="ModelFn.__init__">
+<a class="viewcode-back" href="../../api/generated/simpleglow.inference.ModelFn.html#simpleglow.inference.ModelFn.__init__">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">spec</span><span class="p">,</span> <span class="n">use_smooth</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">spec</span> <span class="o">=</span> <span class="n">spec</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">use_smooth</span> <span class="o">=</span> <span class="n">use_smooth</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">nu</span><span class="p">,</span> <span class="n">theta</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Evaluate the model flux density.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        t : array_like</span>
+<span class="sd">            Observer-frame times (seconds).</span>
+
+<span class="sd">        nu : array_like</span>
+<span class="sd">            Observing frequencies (Hertz). Must have the same shape as ``t``.</span>
+
+<span class="sd">        theta : array_like</span>
+<span class="sd">            1D sampled parameter vector to be unpacked using ``spec``.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        np.ndarray</span>
+<span class="sd">            Model-predicted flux densities with the same shape as ``t``.</span>
+<span class="sd">            Returns an array of NaNs if the model evaluation fails.</span>
+
+<span class="sd">        Notes</span>
+<span class="sd">        -----</span>
+<span class="sd">        - The function assumes that each element of ``t`` corresponds to</span>
+<span class="sd">          a single observing frequency in ``nu``.</span>
+<span class="sd">        - Flux values that are negative, non-finite, or extremely small</span>
+<span class="sd">          are clipped to non-negative finite values.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">params</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">spec</span><span class="o">.</span><span class="n">unpack</span><span class="p">(</span><span class="n">theta</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">use_smooth</span><span class="p">:</span>
+            <span class="n">flux_index</span> <span class="o">=</span> <span class="mi">1</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">flux_index</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="n">t</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="nb">float</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+        <span class="n">nu</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">nu</span><span class="p">,</span> <span class="nb">float</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+
+        <span class="n">f</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty_like</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+
+        <span class="n">unique_t</span><span class="p">,</span> <span class="n">inv</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">return_inverse</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">j</span><span class="p">,</span> <span class="n">tj</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">unique_t</span><span class="p">):</span>
+            <span class="n">idx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">inv</span> <span class="o">==</span> <span class="n">j</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="n">state</span> <span class="o">=</span> <span class="n">compute_time_state</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">tj</span><span class="p">),</span> <span class="o">**</span><span class="n">params</span><span class="p">)</span>
+            <span class="n">out</span> <span class="o">=</span> <span class="n">flux_from_state</span><span class="p">(</span><span class="n">nu</span><span class="p">[</span><span class="n">idx</span><span class="p">],</span> <span class="n">state</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="n">params</span><span class="p">[</span><span class="s2">&quot;p&quot;</span><span class="p">],</span> <span class="n">z</span><span class="o">=</span><span class="n">params</span><span class="p">[</span><span class="s2">&quot;z&quot;</span><span class="p">])</span>
+            <span class="n">val</span> <span class="o">=</span> <span class="n">out</span><span class="p">[</span><span class="n">flux_index</span><span class="p">]</span><span class="o">*</span><span class="n">state</span><span class="o">.</span><span class="n">past_factor</span>
+            <span class="c1"># Guard: allow flux_from_state to signal failure with -1 etc.</span>
+            <span class="n">expected_shape</span> <span class="o">=</span> <span class="n">nu</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span>
+            <span class="k">if</span> <span class="n">val</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="n">expected_shape</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">expected_shape</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+
+            <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="o">~</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">val</span><span class="p">))</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">val</span> <span class="o">&lt;</span> <span class="o">-</span><span class="mf">1e-30</span><span class="p">):</span>
+                <span class="n">val</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">val</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">)</span>
+            <span class="n">f</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">val</span>
+            
+            <span class="k">if</span> <span class="n">val</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="n">nu</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="o">~</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">val</span><span class="p">))</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">val</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">):</span>
+                <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">full_like</span><span class="p">(</span><span class="n">val</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="n">f</span></div>
+
+
+<div class="viewcode-block" id="logprob_emcee">
+<a class="viewcode-back" href="../../api/generated/simpleglow.inference.logprob_emcee.html#simpleglow.inference.logprob_emcee">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">logprob_emcee</span><span class="p">(</span><span class="n">th</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">Dataset</span><span class="p">,</span> <span class="n">model_fn</span><span class="p">,</span> <span class="n">prior_fn</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Adapter for ``emcee`` log-probability interface.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    th : array_like</span>
+<span class="sd">        1D parameter vector.</span>
+
+<span class="sd">    data : Dataset</span>
+<span class="sd">        Observational data container.</span>
+
+<span class="sd">    model_fn : callable</span>
+<span class="sd">        Model evaluation function with signature</span>
+<span class="sd">        ``model_fn(t, nu, theta) -&gt; f_model``.</span>
+
+<span class="sd">    prior_fn : callable</span>
+<span class="sd">        Prior evaluation function with signature</span>
+<span class="sd">        ``prior_fn(theta) -&gt; log_prior``.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    float</span>
+<span class="sd">        Log-posterior probability value.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="n">log_probability</span><span class="p">(</span><span class="n">th</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">model_fn</span><span class="o">=</span><span class="n">model_fn</span><span class="p">,</span> <span class="n">prior_fn</span><span class="o">=</span><span class="n">prior_fn</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="run_mcmc">
+<a class="viewcode-back" href="../../api/generated/simpleglow.inference.run_mcmc.html#simpleglow.inference.run_mcmc">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">run_mcmc</span><span class="p">(</span>
+    <span class="n">data</span><span class="p">:</span> <span class="n">Dataset</span><span class="p">,</span>
+    <span class="n">model_fn</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Array</span><span class="p">,</span> <span class="n">Array</span><span class="p">,</span> <span class="n">Array</span><span class="p">],</span> <span class="n">Array</span><span class="p">],</span>
+    <span class="n">prior_fn</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Array</span><span class="p">],</span> <span class="nb">float</span><span class="p">],</span>
+    <span class="n">theta01</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span>
+    <span class="n">nwalkers</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">32</span><span class="p">,</span>
+    <span class="n">nsteps</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">2000</span><span class="p">,</span>
+    <span class="n">nburn</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">500</span><span class="p">,</span>
+    <span class="n">thin</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
+    <span class="n">frac_init</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-3</span><span class="p">,</span>
+    <span class="n">rng</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">Generator</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">progress</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+    <span class="n">nproc</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Run an ensemble MCMC sampler (emcee) and return the sampler and flattened chain.</span>
+
+<span class="sd">    This is a convenience wrapper around :class:`emcee.EnsembleSampler` that:</span>
+<span class="sd">    1) initializes walker positions around an initial guess,</span>
+<span class="sd">    2) runs MCMC for a fixed number of steps (optionally in parallel),</span>
+<span class="sd">    3) extracts a flattened post-burn-in chain.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    data : Dataset</span>
+<span class="sd">        Observational data container.</span>
+
+<span class="sd">    model_fn : callable</span>
+<span class="sd">        Model evaluation function with signature</span>
+<span class="sd">        ``model_fn(t, nu, theta) -&gt; f_model``.</span>
+
+<span class="sd">    prior_fn : callable</span>
+<span class="sd">        Prior evaluation function with signature</span>
+<span class="sd">        ``prior_fn(theta) -&gt; log_prior``.</span>
+
+<span class="sd">    theta01 : array_like</span>
+<span class="sd">        Initial parameter vector (length ``ndim``) used as the center for</span>
+<span class="sd">        walker initialization.</span>
+
+<span class="sd">    nwalkers : int, optional</span>
+<span class="sd">        Number of ensemble walkers. A common heuristic is ``nwalkers &gt;= 2*ndim``.</span>
+<span class="sd">        Default is 32.</span>
+
+<span class="sd">    nsteps : int, optional</span>
+<span class="sd">        Number of MCMC steps to run (including burn-in). Default is 2000.</span>
+
+<span class="sd">    nburn : int, optional</span>
+<span class="sd">        Number of initial steps to discard when extracting the returned chain.</span>
+<span class="sd">        Default is 500.</span>
+
+<span class="sd">    thin : int, optional</span>
+<span class="sd">        Thinning factor applied when extracting the returned chain. Default is 1.</span>
+
+<span class="sd">    frac_init : float, optional</span>
+<span class="sd">        Fractional scatter used to initialize walkers around ``theta01`` (see</span>
+<span class="sd">        :func:`initialize_walkers`). Default is 1e-3.</span>
+
+<span class="sd">    rng : np.random.Generator, optional</span>
+<span class="sd">        Random number generator used for walker initialization. If ``None``,</span>
+<span class="sd">        a default generator is created inside :func:`initialize_walkers`.</span>
+
+<span class="sd">    progress : bool, optional</span>
+<span class="sd">        Whether to show emcee&#39;s progress bar. Default is True.</span>
+
+<span class="sd">    nproc : int, optional</span>
+<span class="sd">        Number of processes to use for parallel likelihood evaluation.</span>
+<span class="sd">        If ``None`` or ``&lt;= 1``, runs in serial. If ``&gt; 1``, uses a</span>
+<span class="sd">        multiprocessing pool with the &quot;spawn&quot; start method (safer on macOS).</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    sampler : emcee.EnsembleSampler</span>
+<span class="sd">        The configured sampler after running MCMC. You can use this to inspect</span>
+<span class="sd">        diagnostics (acceptance fractions, autocorrelation time, full chains, etc.).</span>
+
+<span class="sd">    chain : np.ndarray</span>
+<span class="sd">        Flattened post-burn-in chain of shape ``(n_samples, ndim)``, produced by</span>
+<span class="sd">        ``sampler.get_chain(discard=nburn, thin=thin, flat=True)``.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">theta01</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">theta01</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">ndim</span> <span class="o">=</span> <span class="n">theta01</span><span class="o">.</span><span class="n">size</span>
+    <span class="k">if</span> <span class="n">nwalkers</span> <span class="o">&lt;</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">ndim</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;nwalkers should be at least ~2*ndim&quot;</span><span class="p">)</span>
+
+    <span class="n">p0</span> <span class="o">=</span> <span class="n">initialize_walkers</span><span class="p">(</span><span class="n">theta01</span><span class="p">,</span> <span class="n">nwalkers</span><span class="o">=</span><span class="n">nwalkers</span><span class="p">,</span> <span class="n">frac</span><span class="o">=</span><span class="n">frac_init</span><span class="p">,</span> <span class="n">rng</span><span class="o">=</span><span class="n">rng</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">nproc</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">nproc</span> <span class="o">&lt;=</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="n">sampler</span> <span class="o">=</span> <span class="n">emcee</span><span class="o">.</span><span class="n">EnsembleSampler</span><span class="p">(</span>
+            <span class="n">nwalkers</span><span class="p">,</span> <span class="n">ndim</span><span class="p">,</span> <span class="n">logprob_emcee</span><span class="p">,</span> <span class="n">args</span><span class="o">=</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">model_fn</span><span class="p">,</span> <span class="n">prior_fn</span><span class="p">)</span>
+        <span class="p">)</span>
+        <span class="n">sampler</span><span class="o">.</span><span class="n">run_mcmc</span><span class="p">(</span><span class="n">p0</span><span class="p">,</span> <span class="n">nsteps</span><span class="p">,</span> <span class="n">progress</span><span class="o">=</span><span class="n">progress</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">ctx</span> <span class="o">=</span> <span class="n">mp</span><span class="o">.</span><span class="n">get_context</span><span class="p">(</span><span class="s2">&quot;spawn&quot;</span><span class="p">)</span>  <span class="c1"># safest on macOS</span>
+        <span class="k">with</span> <span class="n">ctx</span><span class="o">.</span><span class="n">Pool</span><span class="p">(</span><span class="n">processes</span><span class="o">=</span><span class="n">nproc</span><span class="p">)</span> <span class="k">as</span> <span class="n">pool</span><span class="p">:</span>
+            <span class="n">sampler</span> <span class="o">=</span> <span class="n">emcee</span><span class="o">.</span><span class="n">EnsembleSampler</span><span class="p">(</span>
+                <span class="n">nwalkers</span><span class="p">,</span> <span class="n">ndim</span><span class="p">,</span> <span class="n">logprob_emcee</span><span class="p">,</span> <span class="n">args</span><span class="o">=</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">model_fn</span><span class="p">,</span> <span class="n">prior_fn</span><span class="p">),</span> <span class="n">pool</span><span class="o">=</span><span class="n">pool</span>
+            <span class="p">)</span>
+            <span class="n">sampler</span><span class="o">.</span><span class="n">run_mcmc</span><span class="p">(</span><span class="n">p0</span><span class="p">,</span> <span class="n">nsteps</span><span class="p">,</span> <span class="n">progress</span><span class="o">=</span><span class="n">progress</span><span class="p">)</span>
+
+    <span class="n">chain</span> <span class="o">=</span> <span class="n">sampler</span><span class="o">.</span><span class="n">get_chain</span><span class="p">(</span><span class="n">discard</span><span class="o">=</span><span class="n">nburn</span><span class="p">,</span> <span class="n">thin</span><span class="o">=</span><span class="n">thin</span><span class="p">,</span> <span class="n">flat</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">sampler</span><span class="p">,</span> <span class="n">chain</span></div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Itai Sfaradi.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

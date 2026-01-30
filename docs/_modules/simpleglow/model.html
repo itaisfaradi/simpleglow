@@ -1,0 +1,442 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>simpleglow.model &mdash; simpleglow 1.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../_static/documentation_options.js?v=f2a433a1"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../index.html" class="icon icon-home">
+            simpleglow
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+<li class="toctree-l1"><a class="reference internal" href="../../generated/simpleglow.model.TimeState.html">simpleglow.model.TimeState</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../generated/simpleglow.model.compute_time_state.html">simpleglow.model.compute_time_state</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../generated/simpleglow.model.flux_from_state.html">simpleglow.model.flux_from_state</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../index.html">simpleglow</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">simpleglow.model</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for simpleglow.model</h1><div class="highlight"><pre>
+<span></span><span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.optimize</span><span class="w"> </span><span class="kn">import</span> <span class="n">fsolve</span><span class="p">,</span> <span class="n">root_scalar</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.density</span><span class="w"> </span><span class="kn">import</span> <span class="n">rho_func</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.microphysics</span><span class="w"> </span><span class="kn">import</span> <span class="n">bfield_func</span><span class="p">,</span> <span class="n">gamma_min_func</span><span class="p">,</span> <span class="n">gamma_c_func</span><span class="p">,</span> <span class="n">freq_gamma_e_func</span><span class="p">,</span> <span class="n">nu_c_func</span><span class="p">,</span> <span class="n">beta_dn</span><span class="p">,</span> <span class="n">chi_e</span><span class="p">,</span> <span class="n">number_electron_func</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.dynamics_nsj</span><span class="w"> </span><span class="kn">import</span> <span class="n">radius_non_spreading</span><span class="p">,</span> <span class="n">solve_Gamma_for_nsj</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.dynamics_nr</span><span class="w"> </span><span class="kn">import</span> <span class="n">radius_powerlaw</span><span class="p">,</span> <span class="n">beta_powerlaw</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.geometry</span><span class="w"> </span><span class="kn">import</span> <span class="n">past_factor_func</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.spectrum</span><span class="w"> </span><span class="kn">import</span> <span class="n">synchrotron_spectrum_func</span><span class="p">,</span> <span class="n">nu_a_calculation</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">astropy.constants</span><span class="w"> </span><span class="kn">import</span> <span class="n">m_e</span><span class="p">,</span> <span class="n">m_p</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">sigma_T</span><span class="p">,</span> <span class="n">e</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.cosmology</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_COSMOLOGY</span>
+
+<span class="n">me</span> <span class="o">=</span> <span class="n">m_e</span><span class="o">.</span><span class="n">cgs</span><span class="o">.</span><span class="n">value</span>
+<span class="n">mp</span> <span class="o">=</span> <span class="n">m_p</span><span class="o">.</span><span class="n">cgs</span><span class="o">.</span><span class="n">value</span>
+<span class="n">C</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">cgs</span><span class="o">.</span><span class="n">value</span>
+<span class="n">sigmaT</span> <span class="o">=</span> <span class="n">sigma_T</span><span class="o">.</span><span class="n">cgs</span><span class="o">.</span><span class="n">value</span>
+<span class="n">qe</span> <span class="o">=</span> <span class="n">e</span><span class="o">.</span><span class="n">esu</span><span class="o">.</span><span class="n">value</span>
+
+<div class="viewcode-block" id="TimeState">
+<a class="viewcode-back" href="../../generated/simpleglow.model.TimeState.html#simpleglow.model.TimeState">[docs]</a>
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">TimeState</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Container holding all derived physical quantities at a single observer time.</span>
+
+<span class="sd">    A `TimeState` represents the dynamical and radiative state of the outflow</span>
+<span class="sd">    evaluated at one observer-frame time `t_off`, including geometry, density,</span>
+<span class="sd">    magnetic field, characteristic electron Lorentz factors, synchrotron break</span>
+<span class="sd">    frequencies, and peak flux normalization.</span>
+
+<span class="sd">    Attributes</span>
+<span class="sd">    ----------</span>
+<span class="sd">    t_off : float</span>
+<span class="sd">        Observer-frame time (seconds) at which the state is evaluated.</span>
+
+<span class="sd">    dl : float</span>
+<span class="sd">        Luminosity distance (cm).</span>
+
+<span class="sd">    a : float</span>
+<span class="sd">        Doppler/geometric time-conversion factor used to map off-axis observer</span>
+<span class="sd">        time to an “on-axis/effective” time. For NR mode this is 1.</span>
+
+<span class="sd">    Gamma : float</span>
+<span class="sd">        Bulk Lorentz factor.</span>
+
+<span class="sd">    beta : float</span>
+<span class="sd">        Dimensionless velocity v/c.</span>
+
+<span class="sd">    R : float</span>
+<span class="sd">        Shock radius (cm).</span>
+
+<span class="sd">    rho : float</span>
+<span class="sd">        External mass density at radius R (g cm^-3).</span>
+
+<span class="sd">    B : float</span>
+<span class="sd">        Post-shock magnetic field strength (Gauss), as computed by `bfield_func`.</span>
+
+<span class="sd">    N : float</span>
+<span class="sd">        Effective number of radiating electrons, as computed by `number_electron_func`.</span>
+
+<span class="sd">    gamma_min : float</span>
+<span class="sd">        Minimum electron Lorentz factor of the non-thermal distribution.</span>
+
+<span class="sd">    gamma_c : float</span>
+<span class="sd">        Electron Lorentz factor at which radiative cooling becomes important.</span>
+
+<span class="sd">    nu_m : float</span>
+<span class="sd">        Synchrotron characteristic frequency corresponding to `gamma_min` (Hz).</span>
+
+<span class="sd">    nu_c : float</span>
+<span class="sd">        Synchrotron cooling frequency corresponding to `gamma_c` (Hz).</span>
+
+<span class="sd">    nu_a : float</span>
+<span class="sd">        Synchrotron self-absorption frequency for the selected spectral regime (Hz),</span>
+<span class="sd">        or a negative sentinel value if regime selection fails.</span>
+
+<span class="sd">    nu_ac : float</span>
+<span class="sd">        Additional absorption-related break frequency (Hz) associated with the</span>
+<span class="sd">        selected regime, or a negative sentinel value if selection fails.</span>
+
+<span class="sd">    spectrum_type : float</span>
+<span class="sd">        Integer-like code (1–5) indicating which SSA/spectral ordering regime was</span>
+<span class="sd">        selected. May be -1 for an unphysical/fallback state.</span>
+
+<span class="sd">    f_nu_max : float</span>
+<span class="sd">        Peak flux-density normalization (in the same flux-density units assumed</span>
+<span class="sd">        by downstream routines; depends on constants used in the implementation).</span>
+
+<span class="sd">    past_factor : float</span>
+<span class="sd">        Geometric suppression factor applied for off-axis emission (dimensionless).</span>
+<span class="sd">        For NR mode this is 1.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">t_off</span><span class="p">:</span> <span class="nb">float</span>
+    <span class="n">dl</span><span class="p">:</span> <span class="nb">float</span>
+    <span class="n">a</span><span class="p">:</span> <span class="nb">float</span>
+    <span class="n">Gamma</span><span class="p">:</span> <span class="nb">float</span>
+    <span class="n">beta</span><span class="p">:</span> <span class="nb">float</span>
+    <span class="n">R</span><span class="p">:</span> <span class="nb">float</span>
+    <span class="n">rho</span><span class="p">:</span> <span class="nb">float</span>
+    <span class="n">B</span><span class="p">:</span> <span class="nb">float</span>
+    <span class="n">N</span><span class="p">:</span> <span class="nb">float</span>
+    <span class="n">gamma_min</span><span class="p">:</span> <span class="nb">float</span>
+    <span class="n">gamma_c</span><span class="p">:</span> <span class="nb">float</span>
+    <span class="n">nu_m</span><span class="p">:</span> <span class="nb">float</span>
+    <span class="n">nu_c</span><span class="p">:</span> <span class="nb">float</span>
+    <span class="n">nu_a</span><span class="p">:</span> <span class="nb">float</span>
+    <span class="n">nu_ac</span><span class="p">:</span> <span class="nb">float</span>
+    <span class="n">spectrum_type</span><span class="p">:</span> <span class="nb">float</span>
+    <span class="n">f_nu_max</span><span class="p">:</span> <span class="nb">float</span>
+    <span class="n">past_factor</span><span class="p">:</span> <span class="nb">float</span></div>
+
+    
+<div class="viewcode-block" id="compute_time_state">
+<a class="viewcode-back" href="../../model.html#simpleglow.model.compute_time_state">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">compute_time_state</span><span class="p">(</span><span class="n">time_off</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">n0</span><span class="p">,</span> <span class="n">r0</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">p</span><span class="p">,</span> <span class="n">epsilon_e</span><span class="p">,</span> <span class="n">epsilon_B</span><span class="p">,</span>
+                       <span class="n">Gamma0</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">Ek_iso</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">theta0</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">theta_obs</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                       <span class="n">beta0</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">m</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">f_factor</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                       <span class="n">cosmo</span><span class="o">=</span><span class="n">DEFAULT_COSMOLOGY</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TimeState</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Compute the dynamical + synchrotron spectral state at a given observer time.</span>
+
+<span class="sd">    This function is the central “state builder” used by the model evaluator:</span>
+<span class="sd">    given an observer-frame time and physical parameters, it computes the shock</span>
+<span class="sd">    dynamics (Γ, β, R), microphysics (B, electron counts and Lorentz factors),</span>
+<span class="sd">    characteristic synchrotron break frequencies (ν_m, ν_c, ν_a), and the peak</span>
+<span class="sd">    flux normalization. The output is returned as an immutable :class:`TimeState`.</span>
+
+<span class="sd">    Two evolution branches are supported, selected by which mode-specific</span>
+<span class="sd">    parameters are provided:</span>
+
+<span class="sd">    Relativistic jet branch (off-axis, non-spreading) Activated when *all* of the following are provided: ``Gamma0``, ``Ek_iso``, ``theta0``, ``theta_obs``.</span>
+<span class="sd">        - Uses a root solve (`root_scalar`) to find Γ consistent with an off-axis time mapping via the factor `a`.</span>
+<span class="sd">        - Computes deceleration / jet-break / NR transition times and uses `radius_non_spreading` for radius evolution.</span>
+<span class="sd">        - Computes an off-axis “past factor” via `past_factor_func`.</span>
+
+<span class="sd">    Non-relativistic / power-law branch Activated when *all* of the following are provided: ``beta0``, ``m``, ``f_factor``.</span>
+<span class="sd">        - Uses power-law prescriptions for R(t) and β(t) via `radius_powerlaw` and `beta_powerlaw`.</span>
+<span class="sd">        - Sets `a = 1` and `past_factor = 1`.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    time_off : float</span>
+<span class="sd">        Observer-frame time (seconds) at which to compute the state.</span>
+
+<span class="sd">    z : float</span>
+<span class="sd">        Redshift.</span>
+
+<span class="sd">    n0 : float</span>
+<span class="sd">        External number density normalization at r0 (e.g., cm^-3).</span>
+
+<span class="sd">    r0 : float</span>
+<span class="sd">        Reference radius for the density normalization (cm).</span>
+
+<span class="sd">    k : float</span>
+<span class="sd">        External density power-law index: rho ∝ r^(-k).</span>
+
+<span class="sd">    p : float</span>
+<span class="sd">        Electron power-law index.</span>
+
+<span class="sd">    epsilon_e : float</span>
+<span class="sd">        Fraction of post-shock energy in non-thermal electrons.</span>
+
+<span class="sd">    epsilon_B : float</span>
+<span class="sd">        Fraction of post-shock energy in magnetic fields.</span>
+
+<span class="sd">    Gamma0 : float, optional</span>
+<span class="sd">        Initial bulk Lorentz factor for the relativistic branch.</span>
+
+<span class="sd">    Ek_iso : float, optional</span>
+<span class="sd">        Isotropic-equivalent kinetic energy for the relativistic branch (erg).</span>
+
+<span class="sd">    theta0 : float, optional</span>
+<span class="sd">        Jet half-opening angle (radians) for the relativistic branch.</span>
+
+<span class="sd">    theta_obs : float, optional</span>
+<span class="sd">        Viewing angle (radians) for the relativistic branch.</span>
+
+<span class="sd">    beta0 : float, optional</span>
+<span class="sd">        Initial velocity (v/c) for the NR/power-law branch.</span>
+
+<span class="sd">    m : float, optional</span>
+<span class="sd">        Deceleration (power-law) index for the NR/power-law branch.</span>
+
+<span class="sd">    f_factor : float, optional</span>
+<span class="sd">        Emission filling factor (or related normalization) used by the NR branch electron-number prescription.</span>
+
+<span class="sd">    cosmo : astropy.cosmology.Cosmology, optional</span>
+<span class="sd">        Cosmology used to compute luminosity distance. Defaults to ``DEFAULT_COSMOLOGY``.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    TimeState</span>
+<span class="sd">        Immutable container with dynamics and spectral quantities at `time_off`.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="o">...</span>
+
+    <span class="n">dl_mpc</span> <span class="o">=</span> <span class="p">(</span><span class="n">cosmo</span><span class="o">.</span><span class="n">luminosity_distance</span><span class="p">(</span><span class="n">z</span><span class="p">))</span><span class="o">.</span><span class="n">value</span>
+    <span class="n">dl</span> <span class="o">=</span> <span class="n">dl_mpc</span><span class="o">*</span><span class="mf">3.086</span><span class="o">*</span><span class="mf">1e24</span>
+    
+    <span class="k">if</span> <span class="n">Gamma0</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">Ek_iso</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">theta0</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">theta_obs</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># jet_type = currently only non spreading</span>
+        <span class="n">beta0</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mf">1.</span><span class="o">-</span><span class="p">(</span><span class="mf">1.</span><span class="o">/</span><span class="p">(</span><span class="n">Gamma0</span><span class="o">**</span><span class="mf">2.</span><span class="p">)))</span> <span class="c1"># initial velocity</span>
+        <span class="n">delta_theta</span> <span class="o">=</span> <span class="n">theta_obs</span> <span class="o">-</span> <span class="n">theta0</span>
+        <span class="n">a0</span> <span class="o">=</span> <span class="p">(</span><span class="mf">1.</span><span class="o">-</span><span class="n">beta0</span><span class="p">)</span><span class="o">/</span><span class="p">(</span><span class="mi">1</span><span class="o">-</span><span class="n">beta0</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">delta_theta</span><span class="p">))</span> <span class="c1"># Doppler ratio</span>
+        <span class="c1"># jet constants</span>
+        <span class="n">A</span> <span class="o">=</span> <span class="n">mp</span><span class="o">*</span><span class="n">n0</span><span class="o">*</span><span class="p">(</span><span class="n">r0</span><span class="o">**</span><span class="n">k</span><span class="p">)</span> <span class="c1"># density [g/(cm^{3-k})]</span>
+        <span class="n">r_dec</span> <span class="o">=</span> <span class="p">(((</span><span class="mf">3.</span><span class="o">-</span><span class="n">k</span><span class="p">)</span><span class="o">*</span><span class="n">Ek_iso</span><span class="p">)</span><span class="o">/</span><span class="p">(</span><span class="mf">4.</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">*</span><span class="n">A</span><span class="o">*</span><span class="p">(</span><span class="n">C</span><span class="o">**</span><span class="mf">2.</span><span class="p">)</span><span class="o">*</span><span class="p">(</span><span class="n">Gamma0</span><span class="o">**</span><span class="mf">2.</span><span class="p">)))</span><span class="o">**</span><span class="p">(</span><span class="mi">1</span><span class="o">/</span><span class="p">(</span><span class="mf">3.</span><span class="o">-</span><span class="n">k</span><span class="p">))</span> <span class="c1"># deceleration radius [cm]</span>
+        <span class="n">t_dec</span> <span class="o">=</span> <span class="p">(</span><span class="mf">1.</span><span class="o">+</span><span class="n">z</span><span class="p">)</span><span class="o">*</span><span class="n">r_dec</span><span class="o">/</span><span class="p">(</span><span class="mf">2.</span><span class="o">*</span><span class="n">C</span><span class="o">*</span><span class="p">(</span><span class="n">Gamma0</span><span class="o">**</span><span class="mf">2.</span><span class="p">))</span> <span class="c1"># deceleration time [s]</span>
+        <span class="n">t_jb</span> <span class="o">=</span> <span class="n">t_dec</span><span class="o">*</span><span class="p">((</span><span class="n">theta0</span><span class="o">*</span><span class="n">Gamma0</span><span class="p">)</span><span class="o">**</span><span class="p">((</span><span class="mf">8.</span><span class="o">-</span><span class="mf">2.</span><span class="o">*</span><span class="n">k</span><span class="p">)</span><span class="o">/</span><span class="p">(</span><span class="mf">3.</span><span class="o">-</span><span class="n">k</span><span class="p">)))</span> <span class="c1"># jet break time [s]</span>
+        <span class="n">t_nr</span> <span class="o">=</span> <span class="n">t_jb</span><span class="o">*</span><span class="p">(</span><span class="n">theta0</span><span class="o">**</span><span class="p">(</span><span class="o">-</span><span class="mf">2.</span><span class="p">))</span> <span class="c1"># mildly relativistic time [s]</span>
+        <span class="c1"># jet evolution</span>
+        <span class="n">res</span> <span class="o">=</span> <span class="n">root_scalar</span><span class="p">(</span><span class="n">solve_Gamma_for_nsj</span><span class="p">,</span> <span class="n">bracket</span><span class="o">=</span><span class="p">[</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">Gamma0</span><span class="p">],</span> <span class="n">args</span><span class="o">=</span><span class="p">(</span><span class="n">time_off</span><span class="p">,</span><span class="n">Gamma0</span><span class="p">,</span><span class="n">delta_theta</span><span class="p">,</span><span class="n">t_dec</span><span class="p">,</span><span class="n">t_nr</span><span class="p">,</span><span class="n">k</span><span class="p">),</span> <span class="n">method</span><span class="o">=</span><span class="s2">&quot;brentq&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">res</span><span class="o">.</span><span class="n">converged</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">&quot;root_scalar did not converge&quot;</span><span class="p">)</span>
+        <span class="n">temp_Gamma</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">res</span><span class="o">.</span><span class="n">root</span><span class="p">)</span>
+        <span class="n">temp_beta</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mf">1.</span><span class="o">-</span><span class="p">(</span><span class="mf">1.</span><span class="o">/</span><span class="n">temp_Gamma</span><span class="o">**</span><span class="mf">2.</span><span class="p">))</span>
+        <span class="n">temp_a</span> <span class="o">=</span> <span class="p">(</span><span class="mf">1.</span><span class="o">-</span><span class="n">temp_beta</span><span class="p">)</span><span class="o">/</span><span class="p">(</span><span class="mf">1.</span><span class="o">-</span><span class="n">temp_beta</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">delta_theta</span><span class="p">))</span>
+        <span class="n">temp_u</span> <span class="o">=</span> <span class="n">temp_Gamma</span><span class="o">*</span><span class="n">temp_beta</span>
+        <span class="n">time_on</span> <span class="o">=</span> <span class="n">time_off</span><span class="o">*</span><span class="n">temp_a</span>
+        <span class="n">temp_radius</span> <span class="o">=</span> <span class="n">radius_non_spreading</span><span class="p">(</span><span class="n">time</span><span class="o">=</span><span class="n">time_on</span><span class="p">,</span><span class="n">t_dec</span><span class="o">=</span><span class="n">t_dec</span><span class="p">,</span><span class="n">r_dec</span><span class="o">=</span><span class="n">r_dec</span><span class="p">,</span><span class="n">t_jb</span><span class="o">=</span><span class="n">t_jb</span><span class="p">,</span><span class="n">t_nr</span><span class="o">=</span><span class="n">t_nr</span><span class="p">,</span><span class="n">k</span><span class="o">=</span><span class="n">k</span><span class="p">)</span>
+        <span class="c1"># density</span>
+        <span class="n">temp_rho</span> <span class="o">=</span> <span class="n">rho_func</span><span class="p">(</span><span class="n">n0</span><span class="o">=</span><span class="n">n0</span><span class="p">,</span><span class="n">r0</span><span class="o">=</span><span class="n">r0</span><span class="p">,</span><span class="n">k</span><span class="o">=</span><span class="n">k</span><span class="p">,</span><span class="n">radius</span><span class="o">=</span><span class="n">temp_radius</span><span class="p">)</span>
+        <span class="c1"># magnetic field</span>
+        <span class="n">temp_bfield</span> <span class="o">=</span> <span class="n">bfield_func</span><span class="p">(</span><span class="n">epsilon_B</span> <span class="o">=</span> <span class="n">epsilon_B</span><span class="p">,</span> <span class="n">rho</span> <span class="o">=</span> <span class="n">temp_rho</span><span class="p">,</span> <span class="n">Gamma</span> <span class="o">=</span> <span class="n">temp_Gamma</span><span class="p">)</span>
+        <span class="c1"># number of electrons</span>
+        <span class="n">temp_N</span> <span class="o">=</span> <span class="n">number_electron_func</span><span class="p">(</span><span class="n">rho</span> <span class="o">=</span> <span class="n">temp_rho</span><span class="p">,</span> <span class="n">radius</span> <span class="o">=</span> <span class="n">temp_radius</span><span class="p">,</span> <span class="n">beta</span> <span class="o">=</span> <span class="n">temp_beta</span><span class="p">,</span> <span class="n">p</span> <span class="o">=</span> <span class="n">p</span><span class="p">,</span> <span class="n">epsilon_e</span> <span class="o">=</span> <span class="n">epsilon_e</span><span class="p">,</span> <span class="n">chi_e_0</span> <span class="o">=</span> <span class="mf">1.</span><span class="p">,</span> <span class="n">k</span> <span class="o">=</span> <span class="n">k</span><span class="p">)</span>
+        <span class="c1"># multiplying factor</span>
+        <span class="n">temp_past_factor</span> <span class="o">=</span> <span class="n">past_factor_func</span><span class="p">(</span><span class="n">a</span><span class="o">=</span><span class="n">temp_a</span><span class="p">,</span><span class="n">theta0</span><span class="o">=</span><span class="n">theta0</span><span class="p">,</span><span class="n">theta_obs</span><span class="o">=</span><span class="n">theta_obs</span><span class="p">,</span><span class="n">Gamma</span><span class="o">=</span><span class="n">temp_Gamma</span><span class="p">)</span>
+        <span class="c1"># nu_min</span>
+        <span class="n">temp_gamma_min</span> <span class="o">=</span> <span class="n">gamma_min_func</span><span class="p">(</span><span class="n">epsilon_e</span><span class="o">=</span><span class="n">epsilon_e</span><span class="p">,</span><span class="n">p</span><span class="o">=</span><span class="n">p</span><span class="p">,</span><span class="n">Gamma</span><span class="o">=</span><span class="n">temp_Gamma</span><span class="p">)</span>
+        <span class="n">temp_nu_m</span> <span class="o">=</span> <span class="n">freq_gamma_e_func</span><span class="p">(</span><span class="n">Gamma</span><span class="o">=</span><span class="n">temp_Gamma</span><span class="p">,</span><span class="n">gamma_e</span><span class="o">=</span><span class="n">temp_gamma_min</span><span class="p">,</span><span class="n">B</span><span class="o">=</span><span class="n">temp_bfield</span><span class="p">)</span><span class="o">*</span><span class="p">(</span><span class="mf">1.</span><span class="o">+</span><span class="n">z</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">beta0</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">m</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">f_factor</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">Gamma0</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="p">(</span><span class="n">beta0</span><span class="o">**</span><span class="mf">2.0</span><span class="p">)</span> <span class="p">)</span> <span class="c1"># initial Lorentz factor</span>
+        <span class="c1"># jet evolution</span>
+        <span class="n">t0</span> <span class="o">=</span> <span class="n">r0</span> <span class="o">/</span> <span class="p">(</span><span class="n">beta0</span> <span class="o">*</span> <span class="n">C</span><span class="p">)</span>
+        <span class="n">temp_radius</span> <span class="o">=</span> <span class="n">radius_powerlaw</span><span class="p">(</span><span class="n">t_obs</span> <span class="o">=</span> <span class="n">time_off</span><span class="p">,</span> <span class="n">R0</span> <span class="o">=</span> <span class="n">r0</span><span class="p">,</span> <span class="n">t0</span> <span class="o">=</span> <span class="n">t0</span><span class="p">,</span> <span class="n">m</span> <span class="o">=</span> <span class="n">m</span><span class="p">)</span>
+        <span class="n">temp_beta</span> <span class="o">=</span> <span class="n">beta_powerlaw</span><span class="p">(</span><span class="n">t_obs</span> <span class="o">=</span> <span class="n">time_off</span><span class="p">,</span> <span class="n">R0</span> <span class="o">=</span> <span class="n">r0</span><span class="p">,</span> <span class="n">t0</span> <span class="o">=</span> <span class="n">t0</span><span class="p">,</span> <span class="n">m</span> <span class="o">=</span> <span class="n">m</span><span class="p">)</span>
+        <span class="n">temp_Gamma</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="p">(</span><span class="n">temp_beta</span><span class="o">**</span><span class="mf">2.0</span><span class="p">)</span> <span class="p">)</span>
+        <span class="c1"># density</span>
+        <span class="n">temp_rho</span> <span class="o">=</span> <span class="n">rho_func</span><span class="p">(</span><span class="n">n0</span><span class="o">=</span><span class="n">n0</span><span class="p">,</span><span class="n">r0</span><span class="o">=</span><span class="n">r0</span><span class="p">,</span><span class="n">k</span><span class="o">=</span><span class="n">k</span><span class="p">,</span><span class="n">radius</span><span class="o">=</span><span class="n">temp_radius</span><span class="p">)</span>
+        <span class="c1"># magnetic field</span>
+        <span class="n">temp_bfield</span> <span class="o">=</span> <span class="n">bfield_func</span><span class="p">(</span><span class="n">epsilon_B</span> <span class="o">=</span> <span class="n">epsilon_B</span><span class="p">,</span> <span class="n">rho</span> <span class="o">=</span> <span class="n">temp_rho</span><span class="p">,</span> <span class="n">beta</span> <span class="o">=</span> <span class="n">temp_beta</span><span class="p">)</span>
+        <span class="c1"># number of electrons</span>
+        <span class="n">temp_N</span> <span class="o">=</span> <span class="n">number_electron_func</span><span class="p">(</span><span class="n">rho</span> <span class="o">=</span> <span class="n">temp_rho</span><span class="p">,</span> <span class="n">radius</span> <span class="o">=</span> <span class="n">temp_radius</span><span class="p">,</span> <span class="n">beta</span> <span class="o">=</span> <span class="n">temp_beta</span><span class="p">,</span> <span class="n">p</span> <span class="o">=</span> <span class="n">p</span><span class="p">,</span> <span class="n">epsilon_e</span> <span class="o">=</span> <span class="n">epsilon_e</span><span class="p">,</span> <span class="n">epsilon_B</span> <span class="o">=</span> <span class="n">epsilon_B</span><span class="p">,</span> <span class="n">f_factor</span> <span class="o">=</span> <span class="n">f_factor</span><span class="p">)</span>
+        <span class="n">temp_u</span> <span class="o">=</span> <span class="n">temp_beta</span> <span class="o">*</span> <span class="n">temp_Gamma</span>
+        <span class="n">temp_a</span> <span class="o">=</span> <span class="mf">1.0</span>
+        <span class="n">time_on</span> <span class="o">=</span> <span class="n">time_off</span><span class="o">*</span><span class="n">temp_a</span>
+        <span class="n">temp_past_factor</span> <span class="o">=</span> <span class="mf">1.0</span>
+        <span class="n">t_dec</span> <span class="o">=</span> <span class="o">-</span><span class="mf">99.</span>
+        <span class="n">t_jb</span> <span class="o">=</span> <span class="o">-</span><span class="mf">99.</span>
+        <span class="n">t_nr</span> <span class="o">=</span> <span class="o">-</span><span class="mf">99.</span>
+        <span class="c1"># nu_min</span>
+        <span class="n">temp_gamma_min</span> <span class="o">=</span> <span class="n">gamma_min_func</span><span class="p">(</span><span class="n">epsilon_e</span><span class="o">=</span><span class="n">epsilon_e</span><span class="p">,</span><span class="n">p</span><span class="o">=</span><span class="n">p</span><span class="p">,</span><span class="n">beta</span><span class="o">=</span><span class="n">temp_beta</span><span class="p">)</span>
+        <span class="n">temp_nu_m</span> <span class="o">=</span> <span class="n">freq_gamma_e_func</span><span class="p">(</span><span class="n">Gamma</span><span class="o">=</span><span class="n">temp_Gamma</span><span class="p">,</span><span class="n">gamma_e</span><span class="o">=</span><span class="n">temp_gamma_min</span><span class="p">,</span><span class="n">B</span><span class="o">=</span><span class="n">temp_bfield</span><span class="p">)</span><span class="o">*</span><span class="p">(</span><span class="mf">1.</span><span class="o">+</span><span class="n">z</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">raise</span><span class="p">(</span><span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Provide either beta_0, m (deceleration index) and f_factor (emission filling factor) for NR or Gamma_0, Ek_iso, theta_0, and theta_obs (for relativistic).&quot;</span><span class="p">))</span>
+
+    <span class="c1"># nu_c</span>
+    <span class="n">temp_gamma_c</span> <span class="o">=</span> <span class="n">gamma_c_func</span><span class="p">(</span><span class="n">Gamma</span><span class="o">=</span><span class="n">temp_Gamma</span><span class="p">,</span><span class="n">bfield</span><span class="o">=</span><span class="n">temp_bfield</span><span class="p">,</span><span class="n">time</span><span class="o">=</span><span class="n">time_on</span><span class="p">)</span>
+    <span class="n">temp_nu_c</span> <span class="o">=</span> <span class="n">nu_c_func</span><span class="p">(</span><span class="n">bfield</span><span class="o">=</span><span class="n">temp_bfield</span><span class="p">,</span><span class="n">p</span><span class="o">=</span><span class="n">p</span><span class="p">,</span><span class="n">epsilon_e</span><span class="o">=</span><span class="n">epsilon_e</span><span class="p">,</span><span class="n">epsilon_B</span><span class="o">=</span><span class="n">epsilon_B</span><span class="p">,</span>
+                    <span class="n">Gamma</span><span class="o">=</span><span class="n">temp_Gamma</span><span class="p">,</span><span class="n">gamma_c</span><span class="o">=</span><span class="n">temp_gamma_c</span><span class="p">,</span><span class="n">gamma_min</span><span class="o">=</span><span class="n">temp_gamma_min</span><span class="p">,</span><span class="n">time</span><span class="o">=</span><span class="n">time_on</span><span class="p">)</span><span class="o">*</span><span class="p">(</span><span class="mf">1.</span><span class="o">+</span><span class="n">z</span><span class="p">)</span>
+    
+    <span class="c1"># What is the synchrotron peak</span>
+    <span class="n">temp_f_nu_max</span> <span class="o">=</span> <span class="p">(</span><span class="n">me</span><span class="o">*</span><span class="p">(</span><span class="n">C</span><span class="o">**</span><span class="mf">2.</span><span class="p">)</span><span class="o">*</span><span class="n">sigmaT</span><span class="o">/</span><span class="p">(</span><span class="mf">3.</span><span class="o">*</span><span class="n">qe</span><span class="p">))</span><span class="o">*</span><span class="p">(</span><span class="n">temp_Gamma</span><span class="o">*</span><span class="n">temp_bfield</span><span class="o">*</span><span class="n">temp_N</span><span class="p">)</span><span class="o">/</span><span class="p">(</span><span class="mf">4.</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">*</span><span class="p">(</span><span class="n">dl</span><span class="o">**</span><span class="mf">2.</span><span class="p">))</span>
+    <span class="c1"># Evaluating SSA frequency</span>
+    <span class="n">nu_a1</span><span class="p">,</span> <span class="n">nu_a2</span><span class="p">,</span> <span class="n">nu_a3</span><span class="p">,</span> <span class="n">nu_a4</span><span class="p">,</span> <span class="n">nu_a5</span><span class="p">,</span> <span class="n">nu_ac1</span><span class="p">,</span> <span class="n">nu_ac2</span><span class="p">,</span> <span class="n">nu_ac3</span><span class="p">,</span> <span class="n">nu_ac4</span><span class="p">,</span> <span class="n">nu_ac5</span> <span class="o">=</span> \
+                <span class="n">nu_a_calculation</span><span class="p">(</span><span class="n">temp_radius</span><span class="p">,</span> <span class="n">temp_Gamma</span><span class="p">,</span> <span class="n">temp_bfield</span><span class="p">,</span> <span class="n">temp_N</span><span class="p">,</span> <span class="n">temp_gamma_min</span><span class="p">,</span> <span class="n">temp_nu_m</span><span class="p">,</span> <span class="n">temp_gamma_c</span><span class="p">,</span> <span class="n">temp_nu_c</span><span class="p">,</span> <span class="n">p</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">dl</span><span class="p">)</span>
+    <span class="c1"># Selecting the correct regime</span>
+    <span class="k">if</span> <span class="n">nu_a1</span> <span class="o">&lt;=</span> <span class="n">temp_nu_m</span> <span class="o">&lt;=</span> <span class="n">temp_nu_c</span><span class="p">:</span>
+        <span class="n">temp_nu_a</span> <span class="o">=</span> <span class="n">nu_a1</span>
+        <span class="n">temp_nu_ac</span> <span class="o">=</span> <span class="n">nu_ac1</span>
+        <span class="n">temp_spectrum_type</span> <span class="o">=</span> <span class="mi">1</span>
+    <span class="k">elif</span> <span class="n">temp_nu_m</span> <span class="o">&lt;=</span> <span class="n">nu_a2</span> <span class="o">&lt;=</span> <span class="n">temp_nu_c</span><span class="p">:</span>
+        <span class="n">temp_nu_a</span> <span class="o">=</span> <span class="n">nu_a2</span>
+        <span class="n">temp_nu_ac</span> <span class="o">=</span> <span class="n">nu_ac2</span>
+        <span class="n">temp_spectrum_type</span> <span class="o">=</span> <span class="mi">2</span>
+    <span class="k">elif</span> <span class="n">temp_nu_m</span> <span class="o">&lt;=</span> <span class="n">nu_a3</span> <span class="ow">and</span> <span class="n">temp_nu_c</span> <span class="o">&lt;=</span> <span class="n">nu_a3</span><span class="p">:</span>
+        <span class="n">temp_nu_a</span> <span class="o">=</span> <span class="n">nu_a3</span>
+        <span class="n">temp_nu_ac</span> <span class="o">=</span> <span class="n">nu_ac3</span>
+        <span class="n">temp_spectrum_type</span> <span class="o">=</span> <span class="mi">3</span>
+    <span class="k">elif</span> <span class="n">temp_nu_c</span> <span class="o">&lt;=</span> <span class="n">nu_a4</span> <span class="o">&lt;=</span> <span class="n">temp_nu_m</span><span class="p">:</span>
+        <span class="n">temp_nu_a</span> <span class="o">=</span> <span class="n">nu_a4</span>
+        <span class="n">temp_nu_ac</span> <span class="o">=</span> <span class="n">nu_ac4</span>
+        <span class="n">temp_spectrum_type</span> <span class="o">=</span> <span class="mi">4</span>
+    <span class="k">elif</span> <span class="n">nu_a5</span> <span class="o">&lt;=</span> <span class="n">temp_nu_c</span> <span class="o">&lt;=</span> <span class="n">temp_nu_m</span><span class="p">:</span>
+        <span class="n">temp_nu_a</span> <span class="o">=</span> <span class="n">nu_a5</span>
+        <span class="n">temp_nu_ac</span> <span class="o">=</span> <span class="n">nu_ac5</span>
+        <span class="n">temp_spectrum_type</span> <span class="o">=</span> <span class="mi">5</span>
+    <span class="k">else</span><span class="p">:</span> <span class="c1"># If for some reason that won&#39;t work we want to see it in an unphysical output</span>
+        <span class="n">temp_nu_a</span> <span class="o">=</span> <span class="o">-</span><span class="mf">1.</span>
+        <span class="n">temp_nu_ac</span> <span class="o">=</span> <span class="o">-</span><span class="mf">1.</span>
+        <span class="n">temp_spectrum_type</span> <span class="o">=</span> <span class="o">-</span><span class="mf">1.</span>
+    
+    <span class="k">return</span> <span class="n">TimeState</span><span class="p">(</span>
+        <span class="n">t_off</span><span class="o">=</span><span class="n">time_off</span><span class="p">,</span><span class="n">dl</span><span class="o">=</span><span class="n">dl</span><span class="p">,</span>
+        <span class="n">Gamma</span><span class="o">=</span><span class="n">temp_Gamma</span><span class="p">,</span> <span class="n">beta</span><span class="o">=</span><span class="n">temp_beta</span><span class="p">,</span> <span class="n">a</span><span class="o">=</span><span class="n">temp_a</span><span class="p">,</span> <span class="n">R</span><span class="o">=</span><span class="n">temp_radius</span><span class="p">,</span>
+        <span class="n">rho</span><span class="o">=</span><span class="n">temp_rho</span><span class="p">,</span> <span class="n">B</span><span class="o">=</span><span class="n">temp_bfield</span><span class="p">,</span> <span class="n">N</span><span class="o">=</span><span class="n">temp_N</span><span class="p">,</span>
+        <span class="n">gamma_min</span><span class="o">=</span><span class="n">temp_gamma_min</span><span class="p">,</span> <span class="n">gamma_c</span><span class="o">=</span><span class="n">temp_gamma_c</span><span class="p">,</span>
+        <span class="n">nu_m</span><span class="o">=</span><span class="n">temp_nu_m</span><span class="p">,</span> <span class="n">nu_c</span><span class="o">=</span><span class="n">temp_nu_c</span><span class="p">,</span>
+        <span class="n">nu_a</span><span class="o">=</span><span class="n">temp_nu_a</span><span class="p">,</span> <span class="n">nu_ac</span><span class="o">=</span><span class="n">temp_nu_ac</span><span class="p">,</span><span class="n">spectrum_type</span><span class="o">=</span><span class="n">temp_spectrum_type</span><span class="p">,</span>
+        <span class="n">f_nu_max</span><span class="o">=</span><span class="n">temp_f_nu_max</span><span class="p">,</span>
+        <span class="n">past_factor</span><span class="o">=</span><span class="n">temp_past_factor</span><span class="p">,</span>
+    <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="flux_from_state">
+<a class="viewcode-back" href="../../model.html#simpleglow.model.flux_from_state">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">flux_from_state</span><span class="p">(</span><span class="n">nu_obs</span><span class="p">,</span> <span class="n">state</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">p</span><span class="p">,</span> <span class="n">z</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Compute the observed synchrotron flux density from a precomputed time state.</span>
+<span class="sd">    </span>
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    nu_obs : float or array_like Observed frequency (or frequencies) in the observer frame (Hz).</span>
+<span class="sd">    </span>
+<span class="sd">    state : TimeState</span>
+<span class="sd">        Precomputed dynamical and spectral state at the relevant observer time.</span>
+
+<span class="sd">    p : float</span>
+<span class="sd">        Electron power-law index.</span>
+
+<span class="sd">    z : float</span>
+<span class="sd">        Source redshift.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    flux : np.ndarray</span>
+<span class="sd">        Synchrotron flux density evaluated at ``nu_obs`` using the standard (non-smoothed) spectral prescription.</span>
+
+<span class="sd">    flux_smooth : np.ndarray</span>
+<span class="sd">        Synchrotron flux density evaluated at ``nu_obs`` using the smoothed spectral prescription.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="c1"># Convert to comoving/emitter-frame frequency used in your synchrotron function</span>
+    <span class="n">nu_on</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_1d</span><span class="p">(</span><span class="n">nu_obs</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">+</span> <span class="n">z</span><span class="p">)</span> <span class="o">/</span> <span class="n">state</span><span class="o">.</span><span class="n">a</span>
+    
+    <span class="n">flux</span><span class="p">,</span> <span class="n">flux_smooth</span> <span class="o">=</span> <span class="n">synchrotron_spectrum_func</span><span class="p">(</span><span class="n">frequency</span><span class="o">=</span><span class="n">nu_on</span><span class="p">,</span><span class="n">f_nu_max</span><span class="o">=</span><span class="n">state</span><span class="o">.</span><span class="n">f_nu_max</span><span class="p">,</span><span class="n">nu_m</span><span class="o">=</span><span class="n">state</span><span class="o">.</span><span class="n">nu_m</span><span class="p">,</span><span class="n">nu_c</span><span class="o">=</span><span class="n">state</span><span class="o">.</span><span class="n">nu_c</span><span class="p">,</span><span class="n">nu_a</span><span class="o">=</span><span class="n">state</span><span class="o">.</span><span class="n">nu_a</span><span class="p">,</span><span class="n">nu_ac</span><span class="o">=</span><span class="n">state</span><span class="o">.</span><span class="n">nu_ac</span><span class="p">,</span><span class="n">p</span><span class="o">=</span><span class="n">p</span><span class="p">,</span><span class="n">spectrum_type</span><span class="o">=</span><span class="n">state</span><span class="o">.</span><span class="n">spectrum_type</span><span class="p">)</span>
+    
+    <span class="k">return</span> <span class="n">flux</span><span class="p">,</span> <span class="n">flux_smooth</span></div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Itai Sfaradi.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

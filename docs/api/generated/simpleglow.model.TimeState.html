@@ -1,0 +1,407 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>simpleglow.model.TimeState &mdash; simpleglow 1.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../_static/documentation_options.js?v=f2a433a1"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="simpleglow.model.compute_time_state" href="simpleglow.model.compute_time_state.html" />
+    <link rel="prev" title="Model" href="../model.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../index.html" class="icon icon-home">
+            simpleglow
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="../model.html">Model</a><ul class="current">
+<li class="toctree-l2 current"><a class="reference internal" href="../model.html#classes">Classes</a><ul class="current">
+<li class="toctree-l3 current"><a class="current reference internal" href="#">simpleglow.model.TimeState</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#simpleglow.model.TimeState"><code class="docutils literal notranslate"><span class="pre">TimeState</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../model.html#functions">Functions</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../microphysics.html">Microphysics</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../index.html">simpleglow</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../model.html">Model</a></li>
+      <li class="breadcrumb-item active">simpleglow.model.TimeState</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../../_sources/api/generated/simpleglow.model.TimeState.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="simpleglow-model-timestate">
+<h1>simpleglow.model.TimeState<a class="headerlink" href="#simpleglow-model-timestate" title="Link to this heading"></a></h1>
+<dl class="py class">
+<dt class="sig sig-object py" id="simpleglow.model.TimeState">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">simpleglow.model.</span></span><span class="sig-name descname"><span class="pre">TimeState</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">t_off</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dl</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">a</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Gamma</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">beta</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">R</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rho</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">B</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">N</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gamma_min</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gamma_c</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nu_m</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nu_c</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nu_a</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nu_ac</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">spectrum_type</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">f_nu_max</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">past_factor</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/simpleglow/model.html#TimeState"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#simpleglow.model.TimeState" title="Link to this definition"></a></dt>
+<dd><p>Container holding all derived physical quantities at a single observer time.</p>
+<p>A <cite>TimeState</cite> represents the dynamical and radiative state of the outflow
+evaluated at one observer-frame time <cite>t_off</cite>, including geometry, density,
+magnetic field, characteristic electron Lorentz factors, synchrotron break
+frequencies, and peak flux normalization.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="simpleglow.model.TimeState.t_off">
+<span class="sig-name descname"><span class="pre">t_off</span></span><a class="headerlink" href="#simpleglow.model.TimeState.t_off" title="Link to this definition"></a></dt>
+<dd><p>Observer-frame time (seconds) at which the state is evaluated.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="simpleglow.model.TimeState.dl">
+<span class="sig-name descname"><span class="pre">dl</span></span><a class="headerlink" href="#simpleglow.model.TimeState.dl" title="Link to this definition"></a></dt>
+<dd><p>Luminosity distance (cm).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="simpleglow.model.TimeState.a">
+<span class="sig-name descname"><span class="pre">a</span></span><a class="headerlink" href="#simpleglow.model.TimeState.a" title="Link to this definition"></a></dt>
+<dd><p>Doppler/geometric time-conversion factor used to map off-axis observer
+time to an “on-axis/effective” time. For NR mode this is 1.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="simpleglow.model.TimeState.Gamma">
+<span class="sig-name descname"><span class="pre">Gamma</span></span><a class="headerlink" href="#simpleglow.model.TimeState.Gamma" title="Link to this definition"></a></dt>
+<dd><p>Bulk Lorentz factor.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="simpleglow.model.TimeState.beta">
+<span class="sig-name descname"><span class="pre">beta</span></span><a class="headerlink" href="#simpleglow.model.TimeState.beta" title="Link to this definition"></a></dt>
+<dd><p>Dimensionless velocity v/c.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="simpleglow.model.TimeState.R">
+<span class="sig-name descname"><span class="pre">R</span></span><a class="headerlink" href="#simpleglow.model.TimeState.R" title="Link to this definition"></a></dt>
+<dd><p>Shock radius (cm).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="simpleglow.model.TimeState.rho">
+<span class="sig-name descname"><span class="pre">rho</span></span><a class="headerlink" href="#simpleglow.model.TimeState.rho" title="Link to this definition"></a></dt>
+<dd><p>External mass density at radius R (g cm^-3).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="simpleglow.model.TimeState.B">
+<span class="sig-name descname"><span class="pre">B</span></span><a class="headerlink" href="#simpleglow.model.TimeState.B" title="Link to this definition"></a></dt>
+<dd><p>Post-shock magnetic field strength (Gauss), as computed by <cite>bfield_func</cite>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="simpleglow.model.TimeState.N">
+<span class="sig-name descname"><span class="pre">N</span></span><a class="headerlink" href="#simpleglow.model.TimeState.N" title="Link to this definition"></a></dt>
+<dd><p>Effective number of radiating electrons, as computed by <cite>number_electron_func</cite>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="simpleglow.model.TimeState.gamma_min">
+<span class="sig-name descname"><span class="pre">gamma_min</span></span><a class="headerlink" href="#simpleglow.model.TimeState.gamma_min" title="Link to this definition"></a></dt>
+<dd><p>Minimum electron Lorentz factor of the non-thermal distribution.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="simpleglow.model.TimeState.gamma_c">
+<span class="sig-name descname"><span class="pre">gamma_c</span></span><a class="headerlink" href="#simpleglow.model.TimeState.gamma_c" title="Link to this definition"></a></dt>
+<dd><p>Electron Lorentz factor at which radiative cooling becomes important.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="simpleglow.model.TimeState.nu_m">
+<span class="sig-name descname"><span class="pre">nu_m</span></span><a class="headerlink" href="#simpleglow.model.TimeState.nu_m" title="Link to this definition"></a></dt>
+<dd><p>Synchrotron characteristic frequency corresponding to <cite>gamma_min</cite> (Hz).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="simpleglow.model.TimeState.nu_c">
+<span class="sig-name descname"><span class="pre">nu_c</span></span><a class="headerlink" href="#simpleglow.model.TimeState.nu_c" title="Link to this definition"></a></dt>
+<dd><p>Synchrotron cooling frequency corresponding to <cite>gamma_c</cite> (Hz).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="simpleglow.model.TimeState.nu_a">
+<span class="sig-name descname"><span class="pre">nu_a</span></span><a class="headerlink" href="#simpleglow.model.TimeState.nu_a" title="Link to this definition"></a></dt>
+<dd><p>Synchrotron self-absorption frequency for the selected spectral regime (Hz),
+or a negative sentinel value if regime selection fails.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="simpleglow.model.TimeState.nu_ac">
+<span class="sig-name descname"><span class="pre">nu_ac</span></span><a class="headerlink" href="#simpleglow.model.TimeState.nu_ac" title="Link to this definition"></a></dt>
+<dd><p>Additional absorption-related break frequency (Hz) associated with the
+selected regime, or a negative sentinel value if selection fails.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="simpleglow.model.TimeState.spectrum_type">
+<span class="sig-name descname"><span class="pre">spectrum_type</span></span><a class="headerlink" href="#simpleglow.model.TimeState.spectrum_type" title="Link to this definition"></a></dt>
+<dd><p>Integer-like code (1–5) indicating which SSA/spectral ordering regime was
+selected. May be -1 for an unphysical/fallback state.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="simpleglow.model.TimeState.f_nu_max">
+<span class="sig-name descname"><span class="pre">f_nu_max</span></span><a class="headerlink" href="#simpleglow.model.TimeState.f_nu_max" title="Link to this definition"></a></dt>
+<dd><p>Peak flux-density normalization (in the same flux-density units assumed
+by downstream routines; depends on constants used in the implementation).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="simpleglow.model.TimeState.past_factor">
+<span class="sig-name descname"><span class="pre">past_factor</span></span><a class="headerlink" href="#simpleglow.model.TimeState.past_factor" title="Link to this definition"></a></dt>
+<dd><p>Geometric suppression factor applied for off-axis emission (dimensionless).
+For NR mode this is 1.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="simpleglow.model.TimeState.__init__">
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">t_off</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dl</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">a</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Gamma</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">beta</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">R</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rho</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">B</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">N</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gamma_min</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gamma_c</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nu_m</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nu_c</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nu_a</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nu_ac</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">spectrum_type</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">f_nu_max</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">past_factor</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#simpleglow.model.TimeState.__init__" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<p class="rubric">Methods</p>
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="../../generated/simpleglow.model.TimeState.html#simpleglow.model.TimeState.__init__" title="simpleglow.model.TimeState.__init__"><code class="xref py py-obj docutils literal notranslate"><span class="pre">__init__</span></code></a>(t_off, dl, a, Gamma, beta, R, rho, ...)</p></td>
+<td><p></p></td>
+</tr>
+</tbody>
+</table>
+<p class="rubric">Attributes</p>
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="../../generated/simpleglow.model.TimeState.html#simpleglow.model.TimeState.t_off" title="simpleglow.model.TimeState.t_off"><code class="xref py py-obj docutils literal notranslate"><span class="pre">t_off</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="../../generated/simpleglow.model.TimeState.html#simpleglow.model.TimeState.dl" title="simpleglow.model.TimeState.dl"><code class="xref py py-obj docutils literal notranslate"><span class="pre">dl</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="../../generated/simpleglow.model.TimeState.html#simpleglow.model.TimeState.a" title="simpleglow.model.TimeState.a"><code class="xref py py-obj docutils literal notranslate"><span class="pre">a</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="../../generated/simpleglow.model.TimeState.html#simpleglow.model.TimeState.Gamma" title="simpleglow.model.TimeState.Gamma"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Gamma</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="../../generated/simpleglow.model.TimeState.html#simpleglow.model.TimeState.beta" title="simpleglow.model.TimeState.beta"><code class="xref py py-obj docutils literal notranslate"><span class="pre">beta</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="../../generated/simpleglow.model.TimeState.html#simpleglow.model.TimeState.R" title="simpleglow.model.TimeState.R"><code class="xref py py-obj docutils literal notranslate"><span class="pre">R</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="../../generated/simpleglow.model.TimeState.html#simpleglow.model.TimeState.rho" title="simpleglow.model.TimeState.rho"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rho</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="../../generated/simpleglow.model.TimeState.html#simpleglow.model.TimeState.B" title="simpleglow.model.TimeState.B"><code class="xref py py-obj docutils literal notranslate"><span class="pre">B</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="../../generated/simpleglow.model.TimeState.html#simpleglow.model.TimeState.N" title="simpleglow.model.TimeState.N"><code class="xref py py-obj docutils literal notranslate"><span class="pre">N</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="../../generated/simpleglow.model.TimeState.html#simpleglow.model.TimeState.gamma_min" title="simpleglow.model.TimeState.gamma_min"><code class="xref py py-obj docutils literal notranslate"><span class="pre">gamma_min</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="../../generated/simpleglow.model.TimeState.html#simpleglow.model.TimeState.gamma_c" title="simpleglow.model.TimeState.gamma_c"><code class="xref py py-obj docutils literal notranslate"><span class="pre">gamma_c</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="../../generated/simpleglow.model.TimeState.html#simpleglow.model.TimeState.nu_m" title="simpleglow.model.TimeState.nu_m"><code class="xref py py-obj docutils literal notranslate"><span class="pre">nu_m</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="../../generated/simpleglow.model.TimeState.html#simpleglow.model.TimeState.nu_c" title="simpleglow.model.TimeState.nu_c"><code class="xref py py-obj docutils literal notranslate"><span class="pre">nu_c</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="../../generated/simpleglow.model.TimeState.html#simpleglow.model.TimeState.nu_a" title="simpleglow.model.TimeState.nu_a"><code class="xref py py-obj docutils literal notranslate"><span class="pre">nu_a</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="../../generated/simpleglow.model.TimeState.html#simpleglow.model.TimeState.nu_ac" title="simpleglow.model.TimeState.nu_ac"><code class="xref py py-obj docutils literal notranslate"><span class="pre">nu_ac</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="../../generated/simpleglow.model.TimeState.html#simpleglow.model.TimeState.spectrum_type" title="simpleglow.model.TimeState.spectrum_type"><code class="xref py py-obj docutils literal notranslate"><span class="pre">spectrum_type</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="../../generated/simpleglow.model.TimeState.html#simpleglow.model.TimeState.f_nu_max" title="simpleglow.model.TimeState.f_nu_max"><code class="xref py py-obj docutils literal notranslate"><span class="pre">f_nu_max</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="../../generated/simpleglow.model.TimeState.html#simpleglow.model.TimeState.past_factor" title="simpleglow.model.TimeState.past_factor"><code class="xref py py-obj docutils literal notranslate"><span class="pre">past_factor</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+</tbody>
+</table>
+</dd></dl>
+
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="../model.html" class="btn btn-neutral float-left" title="Model" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="simpleglow.model.compute_time_state.html" class="btn btn-neutral float-right" title="simpleglow.model.compute_time_state" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Itai Sfaradi.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

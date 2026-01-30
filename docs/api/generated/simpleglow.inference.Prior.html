@@ -1,0 +1,191 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>simpleglow.inference.Prior &mdash; simpleglow 1.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../_static/documentation_options.js?v=f2a433a1"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="simpleglow.inference.ModelFn" href="simpleglow.inference.ModelFn.html" />
+    <link rel="prev" title="simpleglow.inference.ParamSpec" href="simpleglow.inference.ParamSpec.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../index.html" class="icon icon-home">
+            simpleglow
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../model.html">Model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../microphysics.html">Microphysics</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../spectrum.html">Spectrum</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../inference.html">Inference</a><ul class="current">
+<li class="toctree-l2 current"><a class="reference internal" href="../inference.html#classes">Classes</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="simpleglow.inference.PriorRule.html">simpleglow.inference.PriorRule</a></li>
+<li class="toctree-l3"><a class="reference internal" href="simpleglow.inference.Dataset.html">simpleglow.inference.Dataset</a></li>
+<li class="toctree-l3"><a class="reference internal" href="simpleglow.inference.ParamSpec.html">simpleglow.inference.ParamSpec</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">simpleglow.inference.Prior</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#simpleglow.inference.Prior"><code class="docutils literal notranslate"><span class="pre">Prior</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="simpleglow.inference.ModelFn.html">simpleglow.inference.ModelFn</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../inference.html#functions">Functions</a></li>
+</ul>
+</li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../index.html">simpleglow</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../inference.html">Inference</a></li>
+      <li class="breadcrumb-item active">simpleglow.inference.Prior</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../../_sources/api/generated/simpleglow.inference.Prior.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="simpleglow-inference-prior">
+<h1>simpleglow.inference.Prior<a class="headerlink" href="#simpleglow-inference-prior" title="Link to this heading"></a></h1>
+<dl class="py class">
+<dt class="sig sig-object py" id="simpleglow.inference.Prior">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">simpleglow.inference.</span></span><span class="sig-name descname"><span class="pre">Prior</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">spec</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/simpleglow/inference.html#Prior"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#simpleglow.inference.Prior" title="Link to this definition"></a></dt>
+<dd><p>Log-prior evaluator for a parameter vector <code class="docutils literal notranslate"><span class="pre">theta</span></code>.</p>
+<p>This object converts a <a class="reference internal" href="simpleglow.inference.ParamSpec.html#simpleglow.inference.ParamSpec" title="simpleglow.inference.ParamSpec"><code class="xref py py-class docutils literal notranslate"><span class="pre">ParamSpec</span></code></a> prior specification into a
+callable that returns the total log prior probability, <code class="docutils literal notranslate"><span class="pre">log</span> <span class="pre">p(theta)</span></code>.
+Each element of <code class="docutils literal notranslate"><span class="pre">theta</span></code> is matched to a parameter name via
+<code class="docutils literal notranslate"><span class="pre">spec.names</span></code> and evaluated using the corresponding <a class="reference internal" href="simpleglow.inference.PriorRule.html#simpleglow.inference.PriorRule" title="simpleglow.inference.PriorRule"><code class="xref py py-class docutils literal notranslate"><span class="pre">PriorRule</span></code></a>.</p>
+<section id="supported-prior-rules">
+<h2>Supported prior rules<a class="headerlink" href="#supported-prior-rules" title="Link to this heading"></a></h2>
+<ul class="simple">
+<li><dl class="simple">
+<dt>“uniform”:</dt><dd><p>Flat prior within bounds. Outside bounds returns <code class="docutils literal notranslate"><span class="pre">-np.inf</span></code>.
+If the parameter name is listed in <code class="docutils literal notranslate"><span class="pre">spec.log10</span></code>, the bounds are
+interpreted in log10-space (i.e., checks <code class="docutils literal notranslate"><span class="pre">lo</span> <span class="pre">&lt;=</span> <span class="pre">log10(val)</span> <span class="pre">&lt;=</span> <span class="pre">hi</span></code>).</p>
+</dd>
+</dl>
+</li>
+<li><dl class="simple">
+<dt>“normal”:</dt><dd><p>Gaussian prior with mean <code class="docutils literal notranslate"><span class="pre">mu</span></code> and standard deviation <code class="docutils literal notranslate"><span class="pre">sigma</span></code>.
+Contributes the standard normal log-density.</p>
+</dd>
+</dl>
+</li>
+<li><dl class="simple">
+<dt>“log_uniform”:</dt><dd><p>Jeffreys / log-flat prior for positive parameters within bounds:
+returns <code class="docutils literal notranslate"><span class="pre">-log(val)</span></code> plus truncation. Requires <code class="docutils literal notranslate"><span class="pre">val</span> <span class="pre">&gt;</span> <span class="pre">0</span></code> and
+<code class="docutils literal notranslate"><span class="pre">lo</span> <span class="pre">&lt;=</span> <span class="pre">val</span> <span class="pre">&lt;=</span> <span class="pre">hi</span></code>; otherwise returns <code class="docutils literal notranslate"><span class="pre">-np.inf</span></code>.</p>
+</dd>
+</dl>
+</li>
+</ul>
+<p class="rubric">Notes</p>
+<ul class="simple">
+<li><p>The prior is evaluated in the units/parameterization of <code class="docutils literal notranslate"><span class="pre">theta</span></code> as
+passed in, except for parameters listed in <code class="docutils literal notranslate"><span class="pre">spec.log10</span></code> under the
+“uniform” rule, where bounds are applied to <code class="docutils literal notranslate"><span class="pre">log10(val)</span></code>.</p></li>
+<li><p>Missing prior rules for any sampled parameter raise <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>.</p></li>
+<li><p>This object does not validate that each PriorRule has the required
+fields set (e.g. <code class="docutils literal notranslate"><span class="pre">lo/hi</span></code> or <code class="docutils literal notranslate"><span class="pre">mu/sigma</span></code>); invalid rules may raise
+<code class="docutils literal notranslate"><span class="pre">TypeError</span></code>/<code class="docutils literal notranslate"><span class="pre">ValueError</span></code> at evaluation time.</p></li>
+</ul>
+<dl class="py method">
+<dt class="sig sig-object py" id="simpleglow.inference.Prior.__init__">
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">spec</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/simpleglow/inference.html#Prior.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#simpleglow.inference.Prior.__init__" title="Link to this definition"></a></dt>
+<dd><dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>spec</strong> (<a class="reference internal" href="simpleglow.inference.ParamSpec.html#simpleglow.inference.ParamSpec" title="simpleglow.inference.ParamSpec"><em>ParamSpec</em></a>) – Parameter specification containing the sampled parameter names
+and the prior rules mapping.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<p class="rubric">Methods</p>
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#simpleglow.inference.Prior.__init__" title="simpleglow.inference.Prior.__init__"><code class="xref py py-obj docutils literal notranslate"><span class="pre">__init__</span></code></a>(spec)</p></td>
+<td><p></p></td>
+</tr>
+</tbody>
+</table>
+</section>
+</dd></dl>
+
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="simpleglow.inference.ParamSpec.html" class="btn btn-neutral float-left" title="simpleglow.inference.ParamSpec" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="simpleglow.inference.ModelFn.html" class="btn btn-neutral float-right" title="simpleglow.inference.ModelFn" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Itai Sfaradi.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
