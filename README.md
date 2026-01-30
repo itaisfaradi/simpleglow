@@ -2,6 +2,8 @@
 
 SimpleGlow is a Python package for computing synchrotron emission from relativistic jets and non-relativistic outflows interacting with an external medium (general r^-k).
 
+See model API in https://itaisfaradi.github.io/simpleglow/
+
 The core workflow is:
 - Define physical parameters and priors.
 - Compute the dynamical and spectral state at a given observer time.
