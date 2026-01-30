@@ -18,6 +18,8 @@ Things to add:
 - Spreading jet dynamics 
 - Implement correct spectral breaks outside the peak (currently the smoothening is just around the peak and we introduce sharp breaks otherwise)
 
+Examples of how to use it for fitting (1) spherical non-relativistic outflow, and (2) top-hat, non-spreading jet, are given in the added notebooks
+
 If you find this helpful please consider citing Sfaradi et al. (2025b) and this GitHub repo.
 
 ## Dev setup
